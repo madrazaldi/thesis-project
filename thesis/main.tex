@@ -77,17 +77,17 @@ Telah dipersiapkan dan disusun oleh\\[0.6em]
 {\bfseries\MakeUppercase{\AuthorName}}\\
 \AuthorNIM\\[1.8em]
 Telah dipertahankan di depan Tim Penguji\\
-pada tanggal \makebox[4.5cm]{\dotfill}\\[1.8em]
+pada tanggal 18 Desember 2026\\[1.8em]
 Susunan Tim Penguji
 \end{center}
 
 \vspace{2.6em}
 \noindent\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
 \rule{5.6cm}{0.4pt} & \rule{5.6cm}{0.4pt} \\
-Dr. Agus Sihabuddin, S.Si., M.Kom. & \makebox[5.6cm]{\dotfill} \\
+Dr. Agus Sihabuddin, S.Si., M.Kom. & Dr. Lukman Heryawan, S.T., M.T. \\
 Pembimbing/Penguji & Penguji I \\[3.6em]
  & \rule{5.6cm}{0.4pt} \\
- & \makebox[5.6cm]{\dotfill} \\
+ & \makebox[5.6cm]{Arif Nurwidyantoro, S.Kom., M.Cs., Ph.D.} \\
  & Penguji II \\
 \end{tabularx}
 \end{singlespace}
@@ -112,9 +112,9 @@ Yogyakarta, \makebox[3.5cm]{\dotfill} \ThesisYear\\[5em]
 \chapter*{Prakata}
 \addcontentsline{toc}{chapter}{PRAKATA}
 \begin{singlespace}
-Puji syukur penulis panjatkan kepada Allah SWT atas rahmat dan karunia-Nya sehingga skripsi yang berjudul ``\TitleID'' dapat diselesaikan. Skripsi ini disusun untuk memenuhi salah satu syarat memperoleh derajat Sarjana Ilmu Komputer pada Program Studi S1 Ilmu Komputer, Departemen Ilmu Komputer dan Elektronika, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Gadjah Mada.
+Puji syukur dipanjatkan kepada Allah SWT atas rahmat dan karunia-Nya sehingga skripsi yang berjudul ``\TitleID'' dapat diselesaikan. Skripsi ini disusun untuk memenuhi salah satu syarat memperoleh derajat Sarjana Ilmu Komputer pada Program Studi S1 Ilmu Komputer, Departemen Ilmu Komputer dan Elektronika, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Gadjah Mada.
 
-Penulis menyadari bahwa penyelesaian skripsi ini tidak terlepas dari bantuan, bimbingan, dan dukungan berbagai pihak. Oleh karena itu, penulis menyampaikan terima kasih kepada:
+Penyelesaian skripsi ini tidak terlepas dari bantuan, bimbingan, dan dukungan berbagai pihak. Oleh karena itu, ucapan terima kasih disampaikan kepada:
 \begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
   \item Prof. Dr.-Ing. Mhd. Reza M. I. Pulungan, S.Si., M.Sc., selaku Dekan Fakultas Matematika dan Ilmu Pengetahuan Alam Universitas Gadjah Mada.
   \item Aina Musdholifah, S.Kom., M.Kom., Ph.D., selaku Ketua Departemen Ilmu Komputer dan Elektronika.
@@ -129,8 +129,8 @@ Skripsi ini tentu masih memerlukan penyempurnaan, sehingga kritik dan saran yang
 
 \vspace{1.2em}
 \begin{flushright}
-Yogyakarta, November \ThesisYear\\[2.4em]
-Penulis
+Yogyakarta, Desember \ThesisYear\\[2.4em]
+\AuthorName
 \end{flushright}
 \end{singlespace}
 \newpage
@@ -171,28 +171,38 @@ Appendix C. Selected Implementation Excerpts \dotfill\ \pageref{app:code}
 \begin{singlespace}\small
 \noindent\textbf{Abbreviations}\\[4pt]
 \noindent\begin{tabularx}{\textwidth}{L{2.2cm}Y}
+API & Application programming interface \\
 ATT & Average treatment effect on the treated (retained sample in this thesis) \\
-CDF & Cumulative distribution function \\
+BLAS & Basic Linear Algebra Subprograms (numerical library) \\
 CI & Confidence interval \\
 CO$_2$ & Carbon dioxide \\
 CSV & Comma-separated values (file format) \\
+DAG & Directed acyclic graph \\
+DGP & Data-generating process \\
 GPS & Global Positioning System \\
+IEEE & Institute of Electrical and Electronics Engineers \\
+IEEM & International Conference on Industrial Engineering and Engineering Management \\
 IPTW & Inverse probability of treatment weighting \\
 JSON & JavaScript Object Notation (file format) \\
 KS & Kolmogorov--Smirnov empirical distribution distance \\
 MNL & Multinomial logit \\
+OLS & Ordinary least squares \\
 pp & Percentage points \\
 PSL & Path-size logit \\
 PSM & Propensity score matching \\
 QR & Orthogonal--triangular matrix decomposition \\
 RMS & Root-mean-square \\
+RQ & Research question \\
+SCM & Structural causal model \\
 SD & Standard deviation \\
 SE & Standard error \\
 SHA-256 & Secure Hash Algorithm with a 256-bit digest \\
 SMD & Standardized mean difference \\
+SUTVA & Stable unit treatment value assumption \\
+VR & Variance ratio \\
 \end{tabularx}
 
-\vspace{0.8em}
+\newpage
 \noindent\textbf{Symbols}\\[4pt]
 \noindent\begin{tabularx}{\textwidth}{L{2.2cm}Y}
 $T_i$ & Binary risky-route designation for segment $i$ ($1$ = risky/shorter, $0$ = safe) \\

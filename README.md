@@ -42,7 +42,7 @@ python3 -m pytest psm/tests -q       # expect: 28 passed
 
 `.venv/` is git-ignored. Run every command below with the environment active, so that `python3` points to `.venv`.
 
-To build the thesis PDF you also need a LaTeX engine: [Tectonic](https://tectonic-typesetting.github.io/), which produced the committed PDF, or TeX Live 2022+ / MiKTeX with `pdflatex` and `bibtex`.
+To build the thesis PDF you also need a LaTeX engine: TeX Live 2022+ / MiKTeX with `pdflatex` and `bibtex`, which produced the committed PDF, or [Tectonic](https://tectonic-typesetting.github.io/).
 
 ## Reproduce the analysis and thesis
 
@@ -57,9 +57,10 @@ pdflatex -interaction=nonstopmode -halt-on-error main.tex
 bibtex main
 pdflatex -interaction=nonstopmode -halt-on-error main.tex
 pdflatex -interaction=nonstopmode -halt-on-error main.tex
+pdflatex -interaction=nonstopmode -halt-on-error main.tex
 ```
 
-With Tectonic, replace the last four commands with `tectonic -X compile main.tex`.
+With Tectonic, replace the last five commands with `tectonic -X compile main.tex`.
 
 The analysis follows `docs/analysis-protocol.md`: three fixed propensity specifications, five matching seeds, and a diagnostic gate before outcomes. If no candidate passes, it stops. The manuscript builder requires a completed run and verifies input, source, protocol, and result hashes before it refreshes the tables, figures, and evidence under `thesis/`.
 
