@@ -1,0 +1,387 @@
+\Chapter{Research Methodology}
+
+\section{General Research Description}
+
+This study is a design-based observational causal analysis of an externally supplied synthetic logistics dataset. Its target is the rigorous specification, diagnosis, and execution of a clustered causal-adjustment workflow rather than the invention of a new algorithm or deployment of an operational dispatch system. The primary estimand is the retained-sample average treatment effect on the treated (ATT): the mean difference in crash occurrence under risky-route designation versus safe-route designation for the same treated trip segments retained in common support. Near miss serves as a second confirmatory safety outcome, lateness and fuel consumption are secondary operational outcomes, and effect modification across driver risk propensity is exploratory. All work is computational on fixed local files, with no field intervention or human subjects.
+
+Figure~\ref{fig:ipo} summarizes the study as an input--process--output system. The \emph{input} is the CAUSALOG file of 96.000 trip-segment records and its data dictionary, partitioned into pre-decision conditions (15 numeric or binary covariates and 6 categorical variables), the binary route designation (\var{route\_risky}), and post-decision outcomes. The \emph{process} is a four-step propensity score matching (PSM) pipeline: pooled logistic regression estimates each segment's probability of risky-route designation from pre-decision covariates; each risky segment is paired 1:1 without replacement with a same-vehicle safe segment within a 0{,}2 logit-SD caliper; predeclared overlap and multidimensional balance checks gate progression without consulting outcomes; and paired outcome differences are averaged only if the gate passes. The \emph{output} comprises the matched sample, covariate-balance audit, vehicle-clustered effect estimates with 95\% confidence intervals, and robustness and hidden-bias sensitivity reports.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[node distance=0.5cm,
+  box/.style={draw=black!80,rectangle,rounded corners=2.5pt,align=left,font=\footnotesize,text width=4.05cm,minimum height=5.2cm,inner sep=5pt,
+    execute at begin node={\hyphenpenalty10000\relax\raggedright}},
+  arrow/.style={thick,->,>=Stealth}]
+\node (in)[box,fill=black!5]{\textbf{INPUT}\\[3pt]
+CAUSALOG dataset: 96.000 trip segments, 120 vehicles\\[4pt]
+Per segment:\\
+1.~Pre-decision conditions (driver, task, weather, traffic, time, zone)\\
+2.~Route (\texttt{route\_risky}): risky or safe\\
+3.~Outcomes (crash, near miss, lateness, fuel)};
+\node (pr)[box,fill=blue!6,right=of in]{\textbf{PROCESS}\\[3pt]
+Clustered PSM workflow\\[4pt]
+1.~Estimate risky-route probability via pooled logistic regression\\
+2.~Pair each risky segment 1:1 with a same-vehicle safe segment\\
+3.~Gate progression on predeclared balance diagnostics\\
+4.~Estimate paired ATT with vehicle-clustered uncertainty};
+\node (out)[box,fill=green!7,right=of pr]{\textbf{OUTPUT}\\[3pt]
+Auditable causal report\\[4pt]
+1.~Matched pairs and retention audit\\
+2.~Multidimensional balance report\\
+3.~Effect estimates and 95\% CIs for all four outcomes\\
+4.~Seed, specification, and Rosenbaum sensitivity results};
+\draw[arrow](in)--(pr);
+\draw[arrow](pr)--(out);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Input, process, and output of the research}
+\label{fig:ipo}
+\end{figure}
+
+Figure~\ref{fig:research-flow} expands the process stage into the sequential research protocol followed by the rest of this chapter: Section~\ref{sec:data} audits the dataset and its provenance; Section~\ref{sec:method-design} formalizes the causal graph, propensity specifications, and matching rule; and Section~\ref{sec:testing-design} defines the balance acceptance gate, clustered outcome inference, moderation model, and hidden-bias sensitivity checks. Because descriptive outcome frequencies were inspected before the final design was frozen, the study is documented as post hoc, while ensuring that the automated design-selection gate receives no outcome information (Section~\ref{sec:finite-protocol}).
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth,max height=0.76\textheight}
+\begin{tikzpicture}[node distance=0.28cm,
+  base/.style={draw=black!85,align=center,font=\footnotesize,minimum height=.58cm,inner sep=3pt,
+    execute at begin node={\hyphenpenalty10000\relax}},
+  terminator/.style={base,rectangle,rounded corners=.3cm,minimum width=2.6cm,fill=black!8},
+  process/.style={base,rectangle,text width=9.0cm,fill=blue!6},
+  output/.style={base,trapezium,trapezium left angle=78,trapezium right angle=102,trapezium stretches body,text width=8.5cm,fill=green!7},
+  decision/.style={base,diamond,inner sep=0pt,fill=orange!12},
+  arrow/.style={thick,->,>=Stealth},
+  label/.style={font=\footnotesize}]
+\node (s)[terminator]{Start};
+\node (a)[process,below=of s]{Verify inputs, variable timing, and vehicle clusters};
+\node (b)[process,below=of a]{Freeze causal diagram, estimand, and pre-treatment covariates};
+\node (c)[process,below=of b]{Fit the next predeclared propensity specification};
+\node (d)[process,below=of c]{Within-vehicle 1:1 matching with a 0{,}2 SD logit caliper};
+\node (e)[output,below=of d]{Retention counts, match distances, and excluded segments};
+\node (f)[process,below=of e]{Check SMD, variance ratio, KS distance, and subgroup balance};
+\node (g)[decision,aspect=2.8,text width=4.0cm,below=of f]{All overlap and balance criteria met?};
+\node (h)[decision,aspect=1.3,text width=1.9cm,right=.7cm of c]{Another predeclared specification?};
+\node (stop)[terminator,above=.45cm of h,text width=2.6cm]{Stop: no accepted design};
+\node (i)[process,below=of g]{Freeze the primary design; begin outcome estimation};
+\node (j)[process,below=of i]{Estimate the retained-sample ATT with clustered intervals};
+\node (k)[process,below=of j]{Safety, operational, and exploratory moderation analyses};
+\node (l)[process,below=of k]{Rosenbaum bounds, robustness checks, and interpretation};
+\node (m)[output,below=of l]{Balance report, effect estimates, and sensitivity tables};
+\node (n)[terminator,below=of m]{End};
+\foreach \x/\y in {s/a,a/b,b/c,c/d,d/e,e/f,f/g,g/i,i/j,j/k,k/l,l/m,m/n}{\draw[arrow](\x)--(\y);}
+\draw[arrow](g.east)-|node[label,pos=.25,above]{No}(h.south);
+\draw[arrow](h.west)--node[label,above]{Yes}(c.east);
+\draw[arrow](h)--node[label,right]{No}(stop);
+\draw[arrow](g)--node[label,right]{Yes}(i);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Research flow for clustered propensity-score design and inference}
+\label{fig:research-flow}
+\end{figure}
+
+\section{Research Data}
+\label{sec:data}
+
+The analyzed dataset is a single externally supplied synthetic table of 96.000 rows and 43 columns stored as a CSV file alongside a JSON data dictionary \citep{CAUSALOG2026}. One row corresponds to one trip segment: one vehicle serving one delivery leg in one zone at one hour of one day. The 96.000 segments come from 120 vehicles contributing 732 to 868 segments each across 120 consecutive synthetic operating days and 15 urban zones, and every vehicle operates on both the risky route (39{,}90\% of segments) and the safe route. The subsections below document the generation context, provenance boundaries, dataset dimensions, variable groups, and analytical record allocation.
+
+\subsection{Generation context}
+
+The synthetic setting derives from a written urban logistics operations scenario prepared by an external scenario provider. The scenario describes a centralized distribution operation with one depot, a heterogeneous fleet of common and temperature-controlled vehicles, business-to-business delivery time windows, standard and refrigerated commodities, and stochastic weather and traffic. It introduces latent driver and fleet states (maintenance condition, driver skill, and driver risk propensity) and separates pre-decision conditions from realized travel dynamics, emissions, safety events, and punctuality. Although the written scenario frames a sequential constrained Markov decision process for emission minimization, this study uses it strictly as background for variable definitions; the binary designation \var{route\_risky} is isolated as a single pre-execution intervention, leaving the unspecified decision-maker unattributed.
+
+\subsection{Surviving and missing provenance}
+
+The dataset was not generated by the author; it was reportedly produced with ChatGPT assistance by an external provider from the written scenario and supplied privately for this study \citep{CAUSALOG2026}. Three artifacts survive and are independently verifiable: the scenario text, \path{causalog_synthetic_urban_logistics.csv} (SHA-256 \seqsplit{a58b245bb67a4bfb30a8edaf250b472d81258cf444267608215814316efa57bc}), and \path{causalog_full_data_dictionary_v2.json} (SHA-256 \seqsplit{5f54a60d436ae692afb555d3db737bdfaa98f655ef5789126cddc5dba870512a}). The conversation transcript, prompts, model version, generator code, random seed, calibration targets, route-labeling rule, and true structural equations were not supplied.
+
+Four epistemic consequences govern the rest of this thesis: (1) the artifact cannot be regenerated or resampled; (2) recorded event frequencies are uncalibrated synthetic labels rather than real-world risk estimates; (3) because true causal effects are unknown, diagnostics assess implementation and measured balance rather than estimator recovery against ground truth \citep{Morris2019}; and (4) the treatment is defined operationally as the recorded field \var{route\_risky}.
+
+\subsection{Analytical unit and dimensions}
+
+Each row represents one dispatch segment for one vehicle in one zone at one decision epoch; no delivery identifier links multiple segments into a multi-stop route. Table~\ref{tab:basic-statistics} summarizes the dataset dimensions and unadjusted outcome distributions.
+
+\begin{table}[!htb]
+\centering
+\caption{Descriptive characteristics of the supplied CAUSALOG artifact}
+\label{tab:basic-statistics}
+\begin{singlespace}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{4.6cm}L{3.2cm}Y}
+\toprule Item & Value & Interpretation \\ \midrule
+Trip-segment records & 96.000 & Repeated observations; not independent units \\
+Recorded variables & 43 & Documented in the supplied data dictionary \\
+Vehicles & 120 & Primary dependence clusters; 732--868 records each \\
+Zones and dates & 15; 120 & Included as fixed-effect context \\
+Calendar span & 1 Sep--29 Dec 2025 & 120 consecutive synthetic operating days \\
+Vehicle types & 71.939 common; 24.061 cooling & Constant within vehicle \\
+Designated risky-route share & 39{,}90\% & Treatment prevalence; 38.303 segments \\
+Crash occurrence & 10{,}05\% & Synthetic binary primary safety outcome \\
+Near-miss occurrence & 51{,}53\% & Synthetic binary second safety outcome \\
+Lateness & Mean 1{,}949 min; SD 5{,}827 & Secondary outcome \\
+Fuel consumption & Mean 1{,}378 L; SD 0{,}632 & Secondary outcome \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+Two structural properties shape the design. First, repeated vehicle observations invalidate row-level independence while enabling exact within-vehicle matching: seven fields (\var{vehicle\_id}, vehicle type, age, efficiency index, maintenance condition, driver skill, and driver risk propensity) are strictly constant within each vehicle. Because no separate driver identifier is recorded, vehicle identity serves as the primary dependence cluster. Second, internal safety--punctuality anomalies appear in the synthetic labels: of 9.651 crash-labeled segments, 7.521 record zero lateness and 7.674 are marked on time, while 1.426 positive-lateness segments are also marked on time. All source records are preserved unmodified, and this anomaly is carried as a limit on interpreting lateness.
+
+\subsection{Variable groups, treatment, and outcomes}
+
+Table~\ref{tab:variable-groups} organizes the 43 recorded fields into eight descriptive groups. Their analytical roles---which variables enter the propensity model, which are excluded as post-treatment, and which are audited as possible mediators---are established from the causal timing argument in Section~\ref{sec:causal-structure}.
+
+\begin{table}[htbp]
+\centering
+\caption{Variable groups recorded in the CAUSALOG artifact}
+\label{tab:variable-groups}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{3.1cm}L{1.1cm}Y}
+\toprule Group & Count & Variables \\ \midrule
+Identifiers and time & 6 & date, day index, day of week, hour, zone, vehicle ID \\
+Vehicle and latent driver & 6 & type, age, efficiency index, maintenance, driver skill, driver risk propensity \\
+Delivery task & 4 & commodity type, demand size, time-window tightness, service time \\
+Road and network & 5 & speed limit, intersection density, road grade, road risk index, roadworks \\
+Weather and traffic & 7 & rain, rain intensity, temperature, visibility, event indicator, traffic index, traffic state \\
+Dispatch decision & 4 & \var{route\_risky}, eco mode, dispatch delay, compatibility violation \\
+Realized trip process & 4 & distance, average speed, travel time, harsh events \\
+Recorded outcomes & 7 & \var{crash}, \var{near\_miss}, \var{lateness\_min}, \var{fuel\_liters}, CO$_2$, risk score, on time \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+The treatment is \var{route\_risky} ($1$ = designated risky/shorter route; $0$ = designated safe route). Primary and secondary outcomes follow the hierarchy stated in Chapter~I (\var{crash}, \var{near\_miss}, \var{lateness\_min}, \var{fuel\_liters}); CO$_2$, composite risk score, and on-time status are excluded post-treatment fields, as are realized distance, speed, travel time, and harsh events. Table~\ref{tab:dataset-example} illustrates three raw records; throughout the manuscript, \var{time\_window\_tightness} is referred to as schedule pressure.
+
+\begin{table}[htbp]
+\centering
+\caption{Illustrative trip-segment records}
+\label{tab:dataset-example}
+\begin{singlespace}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{rrrrrr}
+\toprule Vehicle & Pressure & Route & Crash & Lateness (min) & Fuel (L) \\ \midrule
+93 & 0{,}303 & Risky & No & 0{,}00 & 1{,}676 \\
+24 & 0{,}328 & Safe & No & 22{,}32 & 2{,}538 \\
+14 & 0{,}159 & Risky & No & 0{,}00 & 0{,}828 \\
+\bottomrule
+\end{tabular}
+\end{singlespace}
+\end{table}
+
+\subsection{Analytical allocation and absence of a predictive holdout}
+
+Table~\ref{tab:allocation} specifies how records are allocated across stages. Because observational treatment-effect estimation targets counterfactual balance rather than out-of-sample label prediction, no train/validation/test split or data augmentation is used. The propensity model is fitted to all 96.000 covariate-and-treatment records, design acceptance is judged solely on covariate balance, and outcome estimation runs on the resulting matched pairs alongside a full-sample descriptive naive benchmark.
+
+\begin{table}[htbp]
+\centering
+\caption{Record allocation across analytical stages}
+\label{tab:allocation}
+\begin{singlespace}\small\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{4.0cm}L{2.7cm}Y}
+\toprule
+Stage & Records & Use \\
+\midrule
+Input validation & 96.000 & Schema, coding, missingness, and SHA-256 checks \\
+Propensity and design & 96.000 & Treatment, pre-decision covariates, and vehicle cluster; no outcome selection \\
+Primary matched analysis & $2N_m$ retained rows & $N_m$ matched treated--control pairs from the accepted design (reported in Chapter~V) \\
+Naive benchmark & 96.000 & Descriptive full-sample outcome contrasts with vehicle clustering \\
+Predictive holdout & Not applicable & No predictive accuracy objective or data augmentation \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\section{Method and Model Design}
+\label{sec:method-design}
+
+\subsection{How propensity score matching estimates the effect}
+\label{sec:psm-plain}
+
+For any trip segment $i$, the causal effect of risky-route designation is the difference between its potential outcome under the risky route, $Y_i(1)$, and its potential outcome under the safe route, $Y_i(0)$ \citep{Rubin1974}. Because only one route is traveled, the counterfactual outcome is never observed. Propensity score matching constructs a comparable empirical substitute in five intuitive steps:
+
+\begin{enumerate}
+  \item \textbf{Freeze pre-decision covariates.} Retain only variables realized at or before the route decision; exclude downstream consequences such as realized distance or travel time so none of the route's effect is adjusted away.
+  \item \textbf{Estimate the propensity score.} Fit a logistic regression predicting \var{route\_risky} from pre-decision covariates. Each segment receives a single probability $\hat{e}_i \in (0,1)$ summarizing its propensity for risky-route assignment (higher under risk-prone drivers, tight schedules, and light traffic; lower during rain or heavy congestion).
+  \item \textbf{Match within vehicle.} Pair each risky-route segment 1:1 without replacement with a safe-route segment from the same vehicle whose logit propensity score lies within a caliper $\delta$. Reducing 21 covariates to one scalar score makes tight matching feasible while balancing the covariate distribution in expectation \citep{RosenbaumRubin1983}.
+  \item \textbf{Verify comparability before looking at outcomes.} Check mean balance, dispersion, empirical distributions, and subgroup balance across all pre-decision variables; halt if any criterion fails.
+  \item \textbf{Average paired outcome differences.} Subtract each safe partner's outcome from its risky partner's outcome and average over all $N_m$ pairs. For a binary outcome such as crash, discordant pairs contribute $+1$ (only risky crashed) or $-1$ (only safe crashed), while concordant pairs contribute $0$, yielding the paired risk difference in percentage points.
+\end{enumerate}
+
+Pairing within the same vehicle guarantees exact balance on all vehicle-constant characteristics, while matching on the propensity score aligns time-varying decision context across the two groups as a whole rather than requiring identical covariate vectors inside every single pair. What matching cannot adjust for is an unrecorded confounder, which is evaluated separately through hidden-bias sensitivity analysis.
+
+\subsection{Causal structure and variable timing}
+\label{sec:causal-structure}
+
+The decision epoch occurs immediately before \var{route\_risky} ($T_i \in \{0,1\}$) is assigned. Figure~\ref{fig:dag} depicts the assumed causal directed acyclic graph (DAG) ordered chronologically from top to bottom \citep{Pearl2009}. Pre-treatment variables in the top row---vehicle/driver attributes and decision-epoch context---confound the treatment--outcome relation via the outer paths into both $T$ and $Y$. Dashed nodes explicitly mark the two structural threats that documentation cannot rule out: unmeasured confounders $U$ (addressed by Rosenbaum sensitivity bounds) and roadway-segment descriptors whose pre- versus post-designation timing is undocumented.
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[font=\small,>=Stealth,
+  box/.style={draw=black!85,rounded corners=2.5pt,align=center,inner sep=4.5pt,font=\footnotesize},
+  dashedbox/.style={box,dashed,fill=black!4,draw=black!65},
+  band/.style={font=\footnotesize\itshape,anchor=east,align=right,text width=2.3cm,color=black!65}]
+\node (v)[box,text width=3.7cm] at (-2.7,0) {Vehicle and latent\\driver profile};
+\node (c)[box,text width=4.3cm] at (2.8,0) {Decision-epoch context\\time, zone, demand, pressure,\\weather, traffic, dispatch};
+\node (u)[dashedbox,text width=2.7cm] at (-4.4,-2.3) {Unmeasured\\confounders $U$};
+\node (t)[box,fill=orange!12,text width=3.5cm] at (0,-2.3) {Route designation $T$\\\var{route\_risky}};
+\node (r)[dashedbox,text width=3.8cm] at (4.5,-2.3) {Ambiguous road fields\\speed limit, intersections,\\grade, road risk, roadworks};
+\node (m)[box,text width=4.0cm] at (3.6,-4.4) {Realized trip process\\distance, speed, travel time,\\harsh events};
+\node (y)[box,text width=4.6cm] at (0,-6.4) {Outcomes $Y$\\crash, near miss, lateness, fuel};
+\node (b1)[band] at (-6.9,0) {Before decision};
+\node (b2)[band] at (-6.9,-2.3) {Decision epoch};
+\node (b3)[band] at (-6.9,-4.4) {After decision};
+\node (b4)[band] at (-6.9,-6.4) {Outcomes};
+\draw[->](v)--(c);
+\draw[->](v)--(t); \draw[->](c)--(t);
+\draw[->,dashed](u)--(t); \draw[->,dashed](u.south)|-(y.west);
+\draw[->,dashed](t)--(r); \draw[->,dashed](r.south)--(r.south |- m.north);
+\draw[->](t)--(y); \draw[->](t)--(m); \draw[->](m)--(y);
+\draw[->](v.north)--(-2.7,0.9)-|(-6.4,-6.4)--(y.west);
+\draw[->](c.east)--(6.9,0)|-(y.east);
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Causal structure and variable timing used to determine analytical roles}
+\label{fig:dag}
+\end{figure}
+
+Three explicit timing assumptions map the 43 columns of Table~\ref{tab:variable-groups} to their roles in Table~\ref{tab:variable-roles}. First, road risk, speed limit, intersection density, road grade, and roadworks may describe the realized chosen route rather than pre-decision context; they are conservatively excluded from the propensity model as possible mediators and checked separately as omitted-variable balance diagnostics. Second, weather, special-event, and traffic fields are assumed to reflect conditions at the decision epoch. Third, eco mode, dispatch delay, and compatibility violation---which share the dispatch-decision group---are assumed settled no later than route designation and are therefore adjusted for; if any were chosen downstream of \var{route\_risky}, adjusting for it would block part of the route effect. Table~\ref{tab:variable-roles} accounts for all 43 recorded columns without overlap.
+
+\begin{table}[htbp]
+\centering
+\caption{Analytical roles of all 43 recorded variables at the decision epoch}
+\label{tab:variable-roles}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{2.9cm}L{0.7cm}L{4.4cm}Y}
+\toprule Role & Qty & Variables & Treatment in design \\ \midrule
+Treatment & 1 & \var{route\_risky} & Binary exposure ($1$ = risky/shorter, $0$ = safe) \\
+Analyzed outcomes & 4 & \texttt{crash}, \texttt{near\_miss}, \texttt{lateness\_min}, \texttt{fuel\_liters} & Excluded from design; primary/secondary outcomes \\
+Excluded post-treatment & 7 & distance, average speed, travel time, harsh events, CO$_2$, risk score, on time & Realized downstream; excluded from propensity and analysis \\
+Exact-match cluster & 1 & vehicle ID & Exact 1:1 matching stratum and inference cluster; not a logit predictor \\
+Vehicle-constant (omitted from logit) & 3 & vehicle type, vehicle age, vehicle efficiency index & Controlled identically by exact within-vehicle matching \\
+Vehicle-constant (in pooled logit) & 3 & maintenance, driver skill, driver risk propensity & Entered in pooled logit (main effects; risk $\times$ pressure) and balanced identically within vehicle \\
+Time-varying decision context & 11 & date, day of week, hour, zone, commodity type, demand size, service time, schedule pressure, dispatch delay, compatibility violation, eco mode & Entered in pooled logit (six redundant day-of-week aliases dropped by QR because date determines day of week) \\
+Redundant calendar index & 1 & day index (\var{day\_idx}) & Deterministic duplicate of date; omitted from logit \\
+Decision-epoch environment & 7 & rain, rain intensity, temperature, visibility, event indicator, traffic index, traffic state & Entered in pooled logit; traffic modeled with quadratic and pressure interaction \\
+Possible route mediators & 5 & speed limit, intersection density, road grade, road risk index, roadworks & Excluded from primary logit; audited as omitted-variable diagnostics \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+Causal identification of the retained-sample ATT rests on four formal potential-outcomes assumptions \citep{Rubin1974,HernanRobins2020}:
+\begin{enumerate}
+  \item \textbf{Consistency:} $Y_i = T_i Y_i(1) + (1 - T_i) Y_i(0)$, requiring a well-defined route intervention without hidden versions of risky-route designation that carry distinct crash risks.
+  \item \textbf{Within-vehicle positivity:} $0 < P(T_i = 1 \mid X_i, V_i = v) < 1$ across the retained support, ensuring comparable safe-route segments exist inside the same vehicle.
+  \item \textbf{Conditional exchangeability:} $\{Y_i(1), Y_i(0)\} \perp\!\!\!\perp T_i \mid (X_i, V_i)$, meaning no unmeasured confounder $U$ (such as undocumented driver fatigue or micro-level dispatch rules) jointly drives route assignment and safety after conditioning on $X_i$ and $V_i$.
+  \item \textbf{No interference (SUTVA):} segment $i$'s potential outcomes do not depend on the route assignments of other segments $j \neq i$. Shared traffic corridors could violate this assumption; date and zone fixed effects absorb common shocks but cannot rule out cross-vehicle spillover.
+\end{enumerate}
+
+\subsection{Propensity score model}
+
+Let $X_i$ denote the vector of 21 admissible pre-decision variables (15 numeric or binary covariates plus 6 categorical factors) from Table~\ref{tab:variable-roles}. The pooled propensity score \citep{RosenbaumRubin1983} is estimated via unpenalized logistic regression:
+\begin{equation}
+e(X_i) = P(T_i = 1 \mid X_i) = \operatorname{logit}^{-1}\!\left(\beta_0 + \phi(X_i)^{\top}\beta\right),
+\label{eq:pscore}
+\end{equation}
+where $\phi(X_i)$ is the standardized feature vector of the candidate specification. Note that vehicle identity $V_i$ does not enter Equation~\eqref{eq:pscore} as a fixed effect; instead, vehicle-constant latent covariates (\var{driver\_risk\_propensity\_latent}, \var{driver\_skill\_latent}, \var{maintenance\_latent}) enter the pooled logit alongside time-varying covariates, and $V_i$ is enforced strictly during exact matching (Section~\ref{sec:matching-design}). Consequently, the pooled logit standard deviation used in the caliper reflects both within-vehicle and between-vehicle propensity variation, making the caliper slightly wider than a purely within-vehicle logit SD while preserving a single uniform distance scale across the fleet.
+
+In the baseline specification, $\phi(X_i)$ includes indicator sets for date, zone, day of week, hour, commodity type, and traffic state; all 15 numeric or binary covariates as main effects; $\text{traffic index}^2$; and three schedule-pressure interactions (with traffic index, rain, and standardized driver risk propensity). Numeric columns are centered and scaled for numerical conditioning without changing the unpenalized column space. Rank-revealing pivoted QR decomposition \citep{SciPyQR,Virtanen2020} removes algebraically redundant columns---specifically the six day-of-week indicators determined exactly by date fixed effects---while keeping all original categorical levels in balance diagnostics. McFadden's $R^2$ is reported descriptively and is never used as a model-selection criterion \citep{Brookhart2006}.
+
+\subsection{Candidate specifications, stopping rule, and common support}
+\label{sec:finite-protocol}
+
+An implementation protocol recorded on 6 September 2026 froze a finite sequence of three candidate specifications before the final pipeline was executed (while acknowledging prior exposure to descriptive outcome frequencies and a preliminary prototype pair count):
+\begin{enumerate}
+  \item \textbf{Baseline:} the main-effect, quadratic-traffic, and pressure-interaction specification defined above.
+  \item \textbf{Pressure:} Baseline plus squared schedule pressure and squared dispatch delay.
+  \item \textbf{Environment:} Pressure plus rain-by-traffic and rain-by-visibility interactions.
+\end{enumerate}
+All three candidates share the same admissible covariates, exact within-vehicle matching rule, caliper multiplier, and primary seed (\texttt{20260424}), and are evaluated strictly on covariate balance without reading outcomes. The first candidate passing every balance criterion becomes the primary design; the remaining candidates serve as functional-form sensitivity scenarios. If all three fail, outcome estimation halts.
+
+Common support is defined operationally by the existence of an unused same-vehicle control inside the caliper, with no additional marginal trimming. Excluded treated segments are partitioned into two distinct classes: segments with no initially eligible same-vehicle control inside the caliper, and segments whose eligible controls were exhausted by earlier greedy assignments.
+
+\subsection{Exact within-vehicle matching}
+\label{sec:matching-design}
+
+Matching uses random-order greedy 1:1 nearest-neighbor matching without replacement restricted to segments from the same vehicle ($V_i = V_j$). Treated segments are visited in a seeded random permutation (\texttt{20260424}, with four additional seeds \texttt{20260425}--\texttt{20260428} for order-sensitivity checks), and each is matched to its closest unused same-vehicle control on the logit propensity scale within caliper
+\begin{equation}
+\delta = 0{,}2\,\mathrm{SD}\!\left\{\operatorname{logit}(\hat{e}_i)\right\},
+\label{eq:caliper}
+\end{equation}
+following \citet{Austin2011}. Exact ties are broken using the same seeded generator. Greedy matching without replacement was selected over optimal full matching \citep{Hansen2004} for pair-level transparency and direct compatibility with exact McNemar sensitivity bounds, while seed sensitivity tests whether greedy ordering materially alters retention or estimates. Because unmatched treated segments are excluded, the target estimand is explicitly the retained-sample ATT rather than the full treated-population ATT, and excluded segments are profiled separately in Chapter~V.
+
+\section{Testing and Analysis Design}
+\label{sec:testing-design}
+
+Unlike a predictive classifier, whose output can be scored against held-out ground-truth labels, a causal estimator targets an unobserved counterfactual ($Y_i(0)$ for a risky-route segment), so classification accuracy is undefined. Evaluation therefore proceeds in two gated stages---first auditing the matched design on covariates alone, then evaluating precision, stability, sensitivity, and code correctness---organized around the six questions in Table~\ref{tab:evaluation}.
+
+\begin{table}[htbp]
+\centering
+\caption{Evaluation framework for the proposed causal-adjustment method}
+\label{tab:evaluation}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{3.3cm}L{4.6cm}Y}
+\toprule
+Question & Evidence & Acceptance or reporting criterion \\
+\midrule
+Are the matched groups comparable? & Standardized mean difference, variance ratio, KS distance, and subgroup balance of every pre-decision variable & $|\mathrm{SMD}|<0{,}10$; variance ratio 0{,}80--1{,}25; KS $<0{,}10$; subgroup RMS $<0{,}10$; failure halts outcome estimation \\
+How much of the data is compared? & Share of risky-route segments matched; retained vehicles; covariate profile of excluded segments & Reported explicitly; conclusions scoped strictly to retained treated segments \\
+How precise and valid is inference? & Vehicle-cluster-robust 95\% CI ($t_{G-1}$); Holm adjustment across crash and near miss & Finite-cluster CI width and Holm-adjusted $p$-value reported for confirmatory safety inference \\
+Does the result depend on arbitrary choices? & Five matching seeds and three predeclared propensity specifications & Every scenario passes the balance gate and preserves effect direction and scale \\
+Could an unrecorded factor explain it? & Pair-conditioned Rosenbaum sensitivity bounds across $\Gamma = 1{,}00;\; 1{,}05;\; \ldots;\; 3{,}00$ & First grid value $\Gamma^*$ with bounded two-sided $p > 0{,}05$ reported as fragility gauge \\
+Is the implementation correct? & Deterministic unit test suite, end-to-end execution, and SHA-256 input/output manifest (Chapter~IV) & All unit tests pass; manuscript tables and figures are regenerated from verified run outputs \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\subsection{Overlap and balance criteria}
+\label{sec:balance}
+
+Before outcome estimation proceeds, a candidate design must pass four multidimensional diagnostics \citep{Austin2009}:
+\begin{enumerate}
+  \item \textbf{Mean balance:} for every modeled numeric term and categorical indicator, the within-sample standardized mean difference
+  \begin{equation}
+  \mathrm{SMD}(X)=\frac{\bar{X}_T-\bar{X}_C}{\sqrt{(s_T^2+s_C^2)/2}}
+  \label{eq:smd}
+  \end{equation}
+  must satisfy $|\mathrm{SMD}| < 0{,}10$. Identical constant distributions receive $\mathrm{SMD}=0$; separated constants or nonfinite diagnostics fail automatically. Percentage reduction in $|\mathrm{SMD}|$ is reported descriptively and is not termed bias reduction.
+  \item \textbf{Dispersion and empirical distribution:} for every continuous modeled term, the treated-to-control variance ratio $s_T^2/s_C^2$ must lie in $[0{,}80;\; 1{,}25]$ and the two-sample Kolmogorov--Smirnov (KS) distance \citep{SciPyKS} must satisfy $\mathrm{KS} < 0{,}10$, supplemented by empirical quantile plots.
+  \item \textbf{Subgroup screening:} within each grouping family (vehicle, zone, traffic state), let $d_{gj}$ be the SMD of numeric term $j$ in subgroup $g$ with matched count $n_g \ge 2$ per arm. The size-weighted root-mean-square screen
+  \begin{equation}
+  R_j=\sqrt{\frac{\sum_g n_g d_{gj}^{2}}{\sum_g n_g}}<0{,}10
+  \label{eq:rms}
+  \end{equation}
+  prevents opposite-signed local imbalances from canceling. Because $R_j$ is an aggregate screen, worst-case local $|\mathrm{SMD}|$ values, flagged-group shares, and categorical subgroup summaries are always reported alongside it.
+  \item \textbf{Omitted-variable diagnostics:} the five excluded road-context variables are checked for post-match SMD and KS without using them to tune the propensity model.
+\end{enumerate}
+
+\subsection{Outcome estimation and clustered uncertainty}
+\label{sec:outcome-estimation}
+
+For matched pair $p$ in vehicle $v \in \{1,\ldots,G\}$ ($G=120$), define the paired outcome difference $D_{pv} = Y^T_{pv} - Y^C_{pv}$. The retained-sample ATT is the pair-weighted mean
+\begin{equation}
+\widehat{\mathrm{ATT}} = \frac{1}{N_m}\sum_{v=1}^{G}\sum_{p\in v} D_{pv},
+\label{eq:att}
+\end{equation}
+which yields a risk difference (expressed in percentage points) for binary outcomes and a mean difference (minutes or liters) for continuous outcomes. Vehicle-cluster-robust standard errors use the finite-cluster sandwich estimator \citep{CameronMiller2015,StatsmodelsCluster}
+\begin{equation}
+\widehat{\mathrm{SE}}\!\left(\widehat{\mathrm{ATT}}\right) = \left[\frac{G}{G-1}\frac{1}{N_m^2}\sum_{v=1}^{G}\left\{\sum_{p\in v}\left(D_{pv}-\widehat{\mathrm{ATT}}\right)\right\}^{2}\right]^{1/2},
+\label{eq:cluster-se}
+\end{equation}
+with two-sided 95\% confidence intervals formed using $t_{G-1}$ critical values. This avoids the invalid ordinary bootstrap for fixed-neighbor matching \citep{AbadieImbens2008} and accounts for arbitrary within-vehicle correlation, while acknowledging that uncertainty from propensity-score estimation and match selection is explored via specification and seed sensitivity rather than incorporated analytically. The naive full-sample benchmark uses vehicle-clustered linear probability (binary) and OLS (continuous) regressions. Holm's step-down procedure \citep{Holm1979} controls the familywise error rate across the two confirmatory safety outcomes (\var{crash} and \var{near\_miss}); operational outcomes remain secondary and unadjusted.
+
+\subsection{Exploratory effect modification}
+
+To assess whether the matched route effect varies with standardized driver risk propensity $Z_i$, a matched-sample outcome model with treatment, moderator, and their interaction is fitted using vehicle-cluster-robust covariance:
+\begin{equation}
+g\!\left(\mathbb{E}[Y_i \mid T_i, Z_i]\right) = \alpha + \tau T_i + \gamma Z_i + \delta\,(T_i Z_i),
+\label{eq:moderation}
+\end{equation}
+where $g(\cdot)$ is the logit link for binary outcomes and the identity link for continuous outcomes. Because a logistic interaction coefficient $\delta$ operates on the log-odds scale \citep{AiNorton2003}, the crash moderation figure plots the model-implied conditional probability contrast $\hat{P}(Y=1 \mid T=1, Z=z) - \hat{P}(Y=1 \mid T=0, Z=z)$ at $z \in \{-2;\; -1;\; 0;\; 1;\; 2\}$ with delta-method vehicle-clustered 95\% bands, alongside a summary of $\hat{\delta}$ and conditional contrasts for all four outcomes. Because $Z_i$ is constant within vehicle, this interaction relies on between-vehicle comparison and is strictly exploratory.
+
+\subsection{Hidden-bias sensitivity}
+
+Rosenbaum bounds \citep{Rosenbaum1987} evaluate how strongly an unobserved confounder distorting within-pair assignment odds by a factor up to $\Gamma \ge 1$ could alter randomization inference under the sharp null of no effect. Binary outcomes use exact doubled binomial tails on discordant pairs (matching two-sided McNemar at $\Gamma = 1$); continuous outcomes use a normal-approximation Wilcoxon signed-rank bound excluding zero differences and averaging tied ranks. Upper-bound $p$-values (capped at $1$) are evaluated on the grid $\Gamma = 1{,}00;\; 1{,}05;\; \ldots;\; 3{,}00$, reporting the first crossing $\Gamma^*$ where $p > 0{,}05$. Because these bounds condition on matched pairs and omit between-pair correlation within vehicles, they supplement rather than replace vehicle-clustered intervals.
+
+\subsection{Reproducibility and analysis environment}
+
+The pipeline runs under Python 3.10+ using NumPy, pandas, SciPy \citep{Virtanen2020}, statsmodels \citep{SeaboldPerktold2010}, Matplotlib, and seaborn, with exact versions and SHA-256 hashes recorded in a JSON run manifest. Execution uses fixed seed \texttt{20260424} and single-threaded BLAS settings (\texttt{OPENBLAS\_NUM\_THREADS=1}, \texttt{OMP\_NUM\_THREADS=1}). Source files remain read-only; running \texttt{python3 -m psm.run\_psm} followed by \texttt{python3 thesis/build\_results.py} regenerates all verified tables and figures before compiling the LaTeX manuscript.

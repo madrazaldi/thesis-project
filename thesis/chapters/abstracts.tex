@@ -1,0 +1,41 @@
+\chapter*{Intisari}
+\addcontentsline{toc}{chapter}{INTISARI}
+\begin{singlespace}
+\begin{center}
+{\bfseries \TitleIDLines}\\[1em]
+Oleh\\[0.6em]
+{\bfseries\AuthorName}\\
+\AuthorNIM
+\end{center}
+\vspace{0.6em}
+Operator logistik perkotaan sering harus memilih antara rute pendek berisiko dan rute panjang aman. Perbandingan mentah tidak dapat mengukur dampak kausal karena penetapan rute tidak acak dan mencampurkan efek rute dengan kondisi perjalanan serta pengemudi. Penelitian ini mengestimasi dampak penetapan rute berisiko terhadap kejadian kecelakaan dengan membandingkan perjalanan yang serupa sebelum rute dipilih, sekaligus menilai keandalan estimasinya.
+
+Masukannya adalah CAUSALOG, data sintetis berisi 96.000 segmen perjalanan dari 120 kendaraan yang memuat kondisi pra-keputusan, penetapan rute, dan luaran. Prosesnya adalah \textit{propensity score matching}: regresi logistik mengestimasi probabilitas segmen menerima rute berisiko, lalu setiap segmen berisiko dipasangkan 1:1 tanpa penggantian dengan segmen aman dari kendaraan yang sama dalam kaliper 0{,}2 simpangan baku logit skor. Keluarannya adalah rerata selisih luaran berpasangan dengan interval kepercayaan berklaster kendaraan. Karena luaran kontrafaktual tidak teramati, evaluasi menggunakan keseimbangan kovariat, retensi sampel, kestabilan \textit{seed} dan spesifikasi, uji unit, serta analisis sensitivitas, bukan akurasi prediksi.
+
+Pencocokan mempertahankan \MatchedPairs{} dari \TreatedTotal{} segmen berisiko (\RetainedPercent{}\%). Kejadian kecelakaan naik dari \CrashSafeRate{}\% menjadi \CrashRiskyRate{}\%, atau selisih \CrashEffect{} poin persentase (interval 95\%: \CrashLow{}--\CrashHigh{}), lebih besar daripada selisih mentah karena rute berisiko cenderung dihindari saat hujan dan macet. Kejadian hampir celaka naik \NearMissEffect{} poin persentase, sedangkan keterlambatan dan bahan bakar berubah sebesar \LatenessEffect{} menit dan \FuelEffect{} liter. Temuan konsisten di semua \textit{seed} dan spesifikasi, namun sensitif secara moderat terhadap perancu tak terukur ($\Gamma=\CrashGamma{}$). Karena sintetis, hasil ini memvalidasi alur kerja metodologis, bukan risiko kecelakaan nyata.
+
+\vspace{0.75em}
+\noindent\textbf{Kata kunci}: inferensi kausal, \textit{propensity score matching}, logistik perkotaan, data sintetis, keselamatan.
+\end{singlespace}
+\clearpage
+
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{ABSTRACT}
+\begin{singlespace}
+\begin{center}
+{\bfseries \TitleENLines}\\[1em]
+By\\[0.6em]
+{\bfseries\AuthorName}\\
+\AuthorNIM
+\end{center}
+\vspace{0.6em}
+Urban logistics operators routinely trade off a shorter risky route against a longer safe route. Raw trip records cannot isolate the route's causal crash risk because non-random assignment confounds route choice with trip and driver conditions. This research estimates the causal effect of risky-route designation on crash occurrence by comparing comparable pre-decision segments and evaluates the credibility of that estimate.
+
+The input is CAUSALOG, a synthetic dataset of 96.000 trip segments from 120 vehicles recording pre-decision covariates, route designation, and outcomes. The process is propensity score matching: pooled logistic regression estimates each segment's risky-route probability, and each risky segment is paired 1:1 without replacement with a same-vehicle safe segment within a 0{,}2 logit-SD caliper. The output is the paired average treatment effect on the treated with vehicle-clustered confidence intervals. Because counterfactuals are unobserved, evaluation relies on covariate balance against predeclared thresholds, retention, stability across seeds and specifications, unit tests, and hidden-bias sensitivity rather than predictive accuracy.
+
+Matching retained \MatchedPairs{} of \TreatedTotal{} risky segments (\RetainedPercent{}\%). Crash occurrence rose from \CrashSafeRate{}\% to \CrashRiskyRate{}\%, a difference of \CrashEffect{} percentage points (95\% CI: \CrashLow{}--\CrashHigh{}), exceeding the raw gap because risky routes are avoided in rain and congestion. Near misses rose \NearMissEffect{} percentage points, while lateness and fuel changed by \LatenessEffect{} minutes and \FuelEffect{} liters. Results held across all seeds and specifications but showed moderate hidden-bias sensitivity ($\Gamma=\CrashGamma{}$). Given the synthetic data, findings validate a reproducible causal workflow rather than real-world crash risk.
+
+\vspace{0.75em}
+\noindent\textbf{Keywords}: causal inference, propensity score matching, urban logistics, synthetic data, safety.
+\end{singlespace}
+\clearpage

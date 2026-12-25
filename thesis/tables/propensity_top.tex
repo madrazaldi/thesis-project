@@ -1,0 +1,25 @@
+\begin{table}[htbp]
+\centering
+\caption{Twelve largest standardized non-date coefficients in the primary propensity model}
+\label{tab:propensity-top}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{p{6.5cm}rrr}
+\toprule
+Term (standardized) & $\hat{\beta}$ & SE & $p$-value \\ \midrule
+Traffic state: medium (vs.\ high) & 0{,}361 & 0{,}016 & $< 0{,}001$ \\
+Driver risk propensity (latent) & 0{,}338 & 0{,}016 & $< 0{,}001$ \\
+Traffic state: low (vs.\ high) & 0{,}268 & 0{,}017 & $< 0{,}001$ \\
+Rain indicator & \ensuremath{-}0{,}265 & 0{,}019 & $< 0{,}001$ \\
+Schedule pressure & 0{,}190 & 0{,}013 & $< 0{,}001$ \\
+Zone 8 (vs.\ Zone 1) & \ensuremath{-}0{,}148 & 0{,}009 & $< 0{,}001$ \\
+Zone 2 (vs.\ Zone 1) & \ensuremath{-}0{,}145 & 0{,}009 & $< 0{,}001$ \\
+Zone 7 (vs.\ Zone 1) & \ensuremath{-}0{,}137 & 0{,}009 & $< 0{,}001$ \\
+Compatibility violation & \ensuremath{-}0{,}120 & 0{,}013 & $< 0{,}001$ \\
+Zone 10 (vs.\ Zone 1) & \ensuremath{-}0{,}120 & 0{,}008 & $< 0{,}001$ \\
+Zone 14 (vs.\ Zone 1) & \ensuremath{-}0{,}104 & 0{,}008 & $< 0{,}001$ \\
+Hour 16 (vs.\ Hour 10) & \ensuremath{-}0{,}033 & 0{,}010 & $< 0{,}001$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}{\footnotesize\raggedright\textit{Note:} Unpenalized logistic regression on centered and scaled design columns ($N = 96.000$; McFadden $R^2 = 0{,}067$). Six algebraically redundant day-of-week columns (\texttt{dow\_1}--\texttt{dow\_6}) were removed by pivoted QR because date fixed effects determine day of week exactly.\par}
+\end{singlespace}
+\end{table}

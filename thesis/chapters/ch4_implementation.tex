@@ -1,0 +1,194 @@
+\Chapter{Implementation}
+\label{ch:implementation}
+
+This chapter translates the methodology of Chapter~III into an executable, auditable Python package. Following the five-part engineering structure, it covers implementation steps, materials and tools, program code and explanation, implementation testing, and code documentation. The guiding engineering requirement is end-to-end traceability: every reported estimate in Chapter~V can be traced back to immutable input hashes, a recorded design-acceptance decision, and deterministic unit tests.
+
+\section{Implementation Steps}
+\label{sec:impl-steps}
+
+The estimator is organized as a modular Python package under \path{psm/} with dedicated modules for configuration, data validation, propensity estimation, matching, diagnostics, outcome estimation, moderation, sensitivity, plotting, and I/O. The orchestrator \path{psm/run_psm.py} executes the full workflow, while \path{thesis/build_results.py} verifies all input, source, protocol, and output SHA-256 hashes before formatting tables and figures---without fitting any statistical model itself.
+
+Figure~\ref{fig:implementation} shows the implemented module architecture and the strict design-to-outcome boundary. Execution proceeds in five stages:
+\begin{enumerate}
+  \item \textbf{Ingestion and validation (\path{data.py}).} The immutable CSV and JSON dictionary are loaded from repository-root paths, verified against schema and coding assertions, and hashed into the input manifest.
+  \item \textbf{Design stage (\path{propensity.py}, \path{matching.py}).} A covariate-only projection---physically stripping every outcome column---builds named propensity terms, drops algebraic aliases via pivoted QR, fits unpenalized logistic regression, and performs exact within-vehicle 1:1 caliper matching across predeclared specifications and seeds.
+  \item \textbf{Acceptance gate (\path{design.py}, \path{balance.py}).} Multidimensional balance diagnostics are checked against the frozen thresholds in \path{config.py}. The decision is serialized before outcomes are touched; if no candidate passes, execution halts via \texttt{RuntimeError}.
+  \item \textbf{Outcome stage (\path{estimation.py}, \path{heterogeneity.py}, \path{sensitivity.py}).} Only after the primary design passes does the pipeline assemble matched outcome pairs and compute vehicle-clustered ATTs, Holm-adjusted safety $p$-values, exploratory moderation curves, and pair-conditioned Rosenbaum bounds.
+  \item \textbf{Evidence and manuscript build (\path{io_utils.py}, \path{thesis/build_results.py}).} CSV evidence, figures, and a completed manifest are written; the manuscript builder rechecks every SHA-256 hash and generates all LaTeX tables, macros, and publication figures for Chapter~V and Appendix~\ref{app:diagnostics}.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{adjustbox}{max width=\textwidth}
+\begin{tikzpicture}[node distance=0.45cm,>=Stealth,
+  stage/.style={draw=black!85,rounded corners=2.5pt,align=center,text width=9.6cm,minimum height=0.82cm,font=\footnotesize,execute at begin node={\hyphenpenalty10000\relax\exhyphenpenalty10000\relax},fill=white},
+  gate/.style={draw=orange!80!black,thick,rounded corners=2.5pt,align=center,text width=9.6cm,minimum height=0.82cm,font=\footnotesize,execute at begin node={\hyphenpenalty10000\relax\exhyphenpenalty10000\relax},fill=orange!10},
+  stopbox/.style={draw=red!70!black,thick,rounded corners=2.5pt,align=center,text width=2.6cm,minimum height=0.82cm,font=\footnotesize,fill=red!7},
+  arrow/.style={thick,->}]
+\node[stage,fill=black!4] (input) {\textbf{1. Ingestion \& Validation} (\texttt{data.py}, \texttt{config.py})\\Immutable CSV + JSON dictionary; schema assertions and SHA-256 input manifest};
+\node[stage,fill=blue!5,below=of input] (prop) {\textbf{2. Propensity \& Exact Matching}\\(\texttt{propensity.py}, \texttt{matching.py})\\Covariate-only projection (outcomes stripped); pivoted QR; within-vehicle 1:1 matching};
+\node[stage,fill=blue!5,below=of prop] (bal) {\textbf{3. Balance Audit} (\texttt{balance.py}, \texttt{design.py})\\Mean SMD, variance ratio, KS distance, subgroup RMS, and omitted-mediator checks};
+\node[gate,below=of bal] (gate) {\textbf{Design Acceptance Gate} (\texttt{run\_psm.py})\\All predeclared thresholds met without reading outcomes?};
+\node[stopbox,right=0.65cm of gate] (stop) {\textbf{HALT}\\Raise error; no outcomes read};
+\node[stage,fill=green!6,below=0.85cm of gate] (outcome) {\textbf{4. Outcome, Moderation \& Sensitivity}\\(\texttt{estimation.py}, \texttt{heterogeneity.py}, \texttt{sensitivity.py})\\Vehicle-clustered ATT, Holm adjustment, exploratory moderation, Rosenbaum bounds};
+\node[stage,fill=green!6,below=of outcome] (build) {\textbf{5. Verified Evidence \& Manuscript Build}\\(\texttt{io\_utils.py}, \texttt{thesis/build\_results.py})\\SHA-256 run manifest verification; auto-generated LaTeX tables, macros, and figures};
+\draw[arrow](input)--(prop);
+\draw[arrow](prop)--(bal);
+\draw[arrow](bal)--(gate);
+\draw[arrow](gate)--node[above,font=\scriptsize]{No}(stop);
+\draw[arrow](gate)--node[right,font=\scriptsize,pos=0.78]{Yes (primary design frozen)}(outcome);
+\draw[arrow](outcome)--(build);
+\path (gate.south) -- (outcome.north) coordinate[pos=0.3] (boundary);
+\draw[dashed,thick,orange!80!black] ([xshift=-5.1cm]boundary) -- ([xshift=5.1cm]boundary);
+\node[font=\scriptsize\itshape,color=orange!75!black,anchor=east] at ([xshift=-5.15cm]boundary) {Outcome boundary};
+\end{tikzpicture}
+\end{adjustbox}
+\caption{Implemented package architecture, data flow, and covariate-only design boundary}
+\label{fig:implementation}
+\end{figure}
+
+\section{Materials and Tools}
+\label{sec:impl-tools}
+
+\subsection{Data materials}
+
+The sole data material is the immutable CAUSALOG CSV (96.000 rows, 43 columns) and its JSON data dictionary described in Chapter~III. The loader reads the source file without rewriting, imputing, or relabeling any observation. Validation enforces exact row and column counts, required variable presence, absence of missing or nonfinite values, strict binary coding for treatment and safety outcomes, and absence of complete duplicate rows. SHA-256 digests of the source data, every module under \path{psm/}, \path{docs/analysis-protocol.md}, and every output CSV are serialized in \path{run_manifest.json} and rechecked by \path{thesis/build_results.py}, guaranteeing that stale or altered artifacts cannot silently enter the manuscript.
+
+\subsection{Software tools}
+
+Table~\ref{tab:environment} lists the exact Python interpreter and scientific library versions recorded by the verified run, together with the \texttt{pytest} version used to execute the test suite. \texttt{pandas} and \texttt{numpy} manage tabular and array operations; \texttt{scipy} provides rank-revealing pivoted QR decomposition, two-sample KS statistics, and exact binomial and normal tail probabilities \citep{Virtanen2020,SciPyQR,SciPyKS}; \texttt{statsmodels} fits the unpenalized logistic propensity models and cluster-robust regressions \citep{SeaboldPerktold2010,StatsmodelsCluster}; \texttt{matplotlib} and \texttt{seaborn} generate figures; and \texttt{pytest} executes the deterministic verification suite. Single-threaded numerical settings (\texttt{OPENBLAS\_NUM\_THREADS=1}, \texttt{OMP\_NUM\_THREADS=1}) eliminate floating-point reduction drift across threads. The LaTeX manuscript compiles cleanly without external build scripts or silent package installations.
+\input{tables/environment}
+
+\subsection{Variable roles and identifiers}
+
+\path{psm/config.py} centralizes numeric covariates, categorical covariates, omitted road-mediator diagnostics, and prohibited post-treatment fields. The propensity interface raises a \texttt{ValueError} if any prohibited field is passed as a covariate, enforcing the timing boundary of Section~\ref{sec:causal-structure} in code. Matching tracks positional source-row indices and attaches pair identifiers, arm roles, and logit match distances only to generated outputs, so every matched pair can be audited directly back to its two source rows.
+
+\section{Program Code and Explanation}
+\label{sec:impl-code}
+
+\subsection{Propensity model construction}
+
+\path{psm/propensity.py} builds a named numeric-term frame containing all 15 baseline numeric/binary covariates, $\text{traffic index}^2$, and the three schedule-pressure interactions (plus the additional quadratic and rain-interaction terms for the Pressure and Environment alternatives), concatenated with reference-coded categorical indicators. Returning the complete named term frame ensures that balance diagnostics evaluate the exact transformed terms fitted by the logit. After centering and scaling for numerical stability, Listing~\ref{lst:rank} applies pivoted QR decomposition to detect and record algebraic aliases---dropping the six redundant day-of-week columns implied by date fixed effects---before fitting unpenalized \texttt{statsmodels.Logit} with explicit convergence and finiteness checks.
+
+\begin{singlespace}
+\begin{lstlisting}[language=Python,caption={Alias detection by pivoted QR before the logistic fit},label={lst:rank}]
+# Rank-revealing QR of the actual matrix avoids squaring its condition
+# number. Include the intercept so constant aliases are removed as well.
+full = sm.add_constant(centered.to_numpy(), has_constant="add")
+_, r, piv = linalg.qr(full, mode="economic", pivoting=True)
+tolerance = max(full.shape) * np.finfo(float).eps * abs(r[0, 0])
+rank = int(np.sum(np.abs(np.diag(r)) > tolerance))
+keep = sorted(piv[:rank])
+fitted_names = [all_names[i] for i in keep]
+dropped = [name for name in all_names if name not in fitted_names]
+X = full[:, keep]
+if np.linalg.matrix_rank(X) != X.shape[1]:
+    raise ValueError("Propensity design remains rank deficient")
+\end{lstlisting}
+\end{singlespace}
+
+\subsection{Within-vehicle matching}
+
+\path{psm/matching.py} pre-indexes control observations by vehicle and sorts each vehicle's control pool by logit propensity score. Treated observations are traversed in a seeded random permutation; for each treated unit, binary search locates its insertion index in the same vehicle's sorted controls, and two pointers expand outward until neither side can improve on the best candidate within the caliper (Listing~\ref{lst:match}). The listing is condensed for display: the production loop additionally re-checks the same-vehicle condition for every candidate and records the matched indices and distance. Used controls are flagged immediately to enforce matching without replacement, and exact distance ties (within $10^{-12}$) are resolved via the same seeded generator. Pre-indexing within vehicles avoids scanning unrelated vehicles while remaining mathematically identical to a brute-force same-vehicle scan, a property verified explicitly by the unit test suite.
+
+\begin{singlespace}
+\begin{lstlisting}[language=Python,caption={Complete outward search for the nearest unused same-vehicle control},label={lst:match}]
+insertion = int(np.searchsorted(sorted_logits, t_logit))
+left, right = insertion - 1, insertion
+best_dist = caliper
+best_candidates: list[int] = []
+while left >= 0 or right < n_ctrl:
+    d_left = (t_logit - sorted_logits[left]) if left >= 0 else np.inf
+    d_right = (sorted_logits[right] - t_logit) if right < n_ctrl else np.inf
+    if d_left > best_dist and d_right > best_dist:
+        break
+    if d_right <= d_left:
+        if not used[right] and d_right <= best_dist:
+            if np.isclose(d_right, best_dist, rtol=0.0, atol=1e-12):
+                best_candidates.append(right)
+            else:
+                best_dist, best_candidates = d_right, [right]
+        right += 1
+    else:
+        if not used[left] and d_left <= best_dist:
+            if np.isclose(d_left, best_dist, rtol=0.0, atol=1e-12):
+                best_candidates.append(left)
+            else:
+                best_dist, best_candidates = d_left, [left]
+        left -= 1
+if best_candidates:
+    best_idx = int(rng.choice(best_candidates))
+    used[best_idx] = True
+\end{lstlisting}
+\end{singlespace}
+
+\subsection{Diagnostic report and acceptance}
+
+\path{psm/design.py} aggregates global numeric SMD, categorical SMD, continuous variance ratios, KS distances, subgroup RMS screens, and omitted-mediator diagnostics into a single \texttt{DesignReport} without receiving outcome columns. Acceptance requires zero failures across all gated dimensions. Listing~\ref{lst:gate} illustrates the selection and stop rule in \path{run_psm.py}: the first predeclared candidate passing the gate is frozen as primary, and if every candidate fails, the program writes the failure manifest and halts before estimating outcomes.
+
+\begin{singlespace}
+\begin{lstlisting}[language=Python,float=htbp,caption={Design selection and the stop condition},label={lst:gate}]
+if chosen is None and report.accepted:
+    chosen = len(fitted) - 1
+# After all predeclared candidates have been evaluated:
+if chosen is None:
+    raise RuntimeError(
+        "All predeclared candidates failed; outcomes not estimated"
+    )
+\end{lstlisting}
+\end{singlespace}
+
+\subsection{Clustered paired differences}
+
+\path{psm/estimation.py} aligns matched treated and control rows by pair identifier, asserts matching vehicle identity inside every pair, forms $D_{pv} = Y^T_{pv} - Y^C_{pv}$, and computes Equation~\eqref{eq:att} and Equation~\eqref{eq:cluster-se} with $t_{G-1}$ intervals (excerpted in Appendix~\ref{app:code}, Listing~\ref{lst:cluster}). Each retained pair receives equal weight, so the estimand targets retained treated segments rather than an unweighted mean across vehicles. The naive full-sample benchmark fits vehicle-clustered linear regressions on \var{route\_risky}, and Holm's step-down adjustment (Listing~\ref{lst:holm}) is applied exclusively to the two matched safety $p$-values.
+
+\subsection{Exploratory moderation}
+
+\path{psm/heterogeneity.py} fits Equation~\eqref{eq:moderation} on the matched sample with vehicle-cluster-robust covariance for all four outcomes. For binary outcomes (\var{crash} and \var{near\_miss}), fitted probabilities under $T=1$ and $T=0$ are evaluated at $z \in \{-2;\; -1;\; 0;\; 1;\; 2\}$ and their probability-scale difference is propagated through the clustered covariance matrix via the delta method. Because driver risk propensity is constant within vehicle, this contrast relies on model-based between-vehicle comparisons and is reported as exploratory.
+
+\subsection{Hidden-bias and implementation sensitivity}
+
+\path{psm/sensitivity.py} evaluates exact doubled binomial tail bounds for binary outcomes (agreeing with exact two-sided McNemar at $\Gamma=1$) and normal-approximation Wilcoxon signed-rank bounds (dropping zero differences and averaging tied absolute ranks) for continuous outcomes over $\Gamma = 1{,}00;\; 1{,}05;\; \ldots;\; 3{,}00$. Both curves are capped at one, and the first grid value exceeding $0{,}05$ is recorded alongside seed and functional-form sensitivity tables.
+
+\section{Implementation Testing}
+\label{sec:impl-testing}
+
+\subsection{Unit tests}
+
+Deterministic verification is implemented under \path{psm/tests/} and executed via \texttt{python3 -m pytest psm/tests -q}. All 28 unit tests across six modules pass without warnings or skipped cases. Table~\ref{tab:tests} reports the test count, verified statistical or engineering properties, and pass status for each module.
+
+\begin{table}[htbp]
+\centering
+\caption{Unit test suite coverage and verification results}
+\label{tab:tests}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{3.1cm}rL{1.3cm}Y}
+\toprule
+Test module & Tests & Result & Verified properties \\ \midrule
+\path{test_propensity.py} & 3 & Passed & Logit clipping at extremes; simulated assignment signal recovery; rejection of prohibited post-treatment variables \\
+\path{test_matching.py} & 7 & Passed & Caliper formula; hand-computed fixture pairs; matching without replacement; zero-caliper exact ties; seeded tie-breaking; distant controls unmatched; strict within-vehicle constraint \\
+\path{test_balance.py} & 5 & Passed & Hand-computed SMD values, unit mean difference, and sign convention; balance-table schema; full categorical level reporting \\
+\path{test_estimation.py} & 3 & Passed & Binary ATT equals paired risk difference; clustered estimates use risk-difference scale; combined table covers binary and continuous outcomes \\
+\path{test_sensitivity.py} & 4 & Passed & Binary bound at $\Gamma=1$ equals exact two-sided McNemar; $\Gamma^*$ infinite without signal and larger for stronger effects; continuous bounds monotone in $\Gamma$ \\
+\path{test_protocol.py} & 6 & Passed & Constant-balance edge cases; QR alias removal preserves fitted probabilities; clustered paired SE matches statsmodels regression; Holm matches library routine; design gate rejects transformed-term imbalance; optimized matcher matches brute-force search \\
+\midrule
+\textbf{Total} & \textbf{28} & \textbf{Passed} & \textbf{All 28/28 deterministic unit checks verified} \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\subsection{Error tracing during development}
+
+Two implementation defects were uncovered and resolved through testing. First, an early rank check factored the Gram matrix $X^{\top}X$, whose squared condition number caused a subsequent matrix-rank assertion to fail; switching to pivoted QR directly on the centered design matrix (Listing~\ref{lst:rank}) eliminated the conditioning error. Second, SciPy's two-sample KS function emitted fallback warnings on tied continuous values when attempting exact $p$-value computation; requesting the asymptotic method explicitly preserved the identical KS distance statistic while removing the spurious warning.
+
+\subsection{End-to-end verification run}
+
+\begin{sloppypar}
+Executing the full pipeline (\texttt{python3 -m psm.run\_psm} with single-threaded numerical settings as in Appendix~\ref{app:reproduction}) in the recorded environment of Table~\ref{tab:environment} completed cleanly in \RunSeconds{} seconds with zero convergence or rank errors. All three predeclared propensity specifications and all five primary-specification matching seeds passed the automated balance gate, producing \MatchedPairs{} matched pairs across all 120 vehicles for the primary Baseline design. Running \path{thesis/build_results.py} immediately afterward verified every SHA-256 hash recorded in \path{run_manifest.json} (inputs, 13 package modules, protocol document, and all CSV outputs) and regenerated all manuscript tables, macros, and figures reproducibly.
+\end{sloppypar}
+
+\section{Code Documentation}
+\label{sec:impl-docs}
+
+Every module under \path{psm/} opens with a docstring stating its responsibility, and the propensity, matching, and design-assessment functions return structured dataclass objects (\texttt{PropensityResult}, \texttt{MatchResult}, \texttt{DesignReport}) so serialized CSV schemas map cleanly to named attributes. Companion documentation comprises \path{docs/analysis-protocol.md} (whose SHA-256 digest is locked inside the run manifest), \path{README.md} (environment and reproduction commands), \path{docs/full-thesis-verification.md} (verification record), and compact reviewable evidence archived in \path{thesis/evidence/}. Full reproduction steps, the module map, and selected estimator excerpts appear in Appendices~\ref{app:reproduction} and~\ref{app:code}.

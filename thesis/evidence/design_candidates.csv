@@ -1,0 +1,4 @@
+specification,accepted,n_matched,caliper,mcfadden_r2,dropped_aliases,numeric_smd,categorical_smd,continuous_variance_ratio,continuous_ks,subgroup_rms,small_subgroups
+defended,True,34027,0.1326104451704342,0.06707378392334762,dow_1|dow_2|dow_3|dow_4|dow_5|dow_6,0,0,0,0,0,0
+pressure,True,34037,0.13261581485681126,0.06708455924242185,dow_1|dow_2|dow_3|dow_4|dow_5|dow_6,0,0,0,0,0,0
+environment,True,34034,0.13261749971197717,0.06708465647011319,dow_1|dow_2|dow_3|dow_4|dow_5|dow_6,0,0,0,0,0,0

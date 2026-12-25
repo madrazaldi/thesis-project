@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Exploratory effect modification across all four outcomes by standardized driver risk propensity}
+\label{tab:moderation-summary}
+\begin{singlespace}\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{llrrrr}
+\toprule
+Outcome (unit) & Model scale & Interaction $\hat{\delta}$ & $p$-value & At $-2\,\mathrm{SD}$ & At $+2\,\mathrm{SD}$ \\ \midrule
+Crash (pp) & Log-odds & 0{,}0407 & 0{,}109 & 1{,}61 & 4{,}65 \\
+Near miss (pp) & Log-odds & \ensuremath{-}0{,}0693 & $< 0{,}001$ & 11{,}04 & 4{,}25 \\
+Lateness (min) & Linear & \ensuremath{-}0{,}0467 & 0{,}240 & \ensuremath{-}0{,}155 & \ensuremath{-}0{,}342 \\
+Fuel (L) & Linear & 0{,}0005 & 0{,}929 & \ensuremath{-}0{,}104 & \ensuremath{-}0{,}103 \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}{\footnotesize\raggedright\textit{Note:} Unadjusted two-sided $p$-values for the treatment-by-moderator interaction term with vehicle-clustered covariance. Columns at $-2\,\mathrm{SD}$ and $+2\,\mathrm{SD}$ report model-implied conditional contrasts on the outcome scale.\par}
+\end{singlespace}
+\end{table}

@@ -1,0 +1,40 @@
+variable,description,unit,count,mean,std,min,25%,50%,75%,max
+day_idx,Sequential day number in the simulation,day,96000.0,59.45948958333334,34.63562623970599,0.0,29.0,60.0,89.0,119.0
+dow,"Day of week indicator with 0 = Sunday, 1 = Monday,...",0-6,96000.0,2.97371875,2.011670997025986,0.0,1.0,3.0,5.0,6.0
+hour,Hour of day when the decision occurred,0-23,96000.0,13.52159375,4.6046200063559946,6.0,10.0,14.0,17.0,21.0
+zone,Service zone or delivery region,,96000.0,6.710614583333333,4.188246357798931,1.0,3.0,6.0,10.0,15.0
+vehicle_id,Unique identifier for each vehicle,,96000.0,60.57454166666667,34.66326587713729,1.0,30.0,61.0,91.0,120.0
+vehicle_age_years,Age of the vehicle,years,96000.0,3.6536034375000006,1.9560381942001062,0.5,1.93,3.74,5.13,7.88
+vehicle_efficiency_index,Vehicle fuel or energy efficiency indicator,index,96000.0,0.9564086875,0.07757041469985121,0.75,0.896,0.955,1.012,1.1
+maintenance_latent,"Vehicle maintenance condition. Positive values indicate better vehicle condition (well-maintained), while negative values indicate poorer vehicle condition.",index,96000.0,-0.6443201145833334,1.071078641647713,-2.5,-1.458,-0.715,0.166,2.5
+driver_skill_latent,Driver skill or safety awareness level. Positive means better driver skill,index,96000.0,-0.09369866666666667,0.8940967427732046,-2.5,-0.596,-0.065,0.536,2.183
+driver_risk_propensity_latent,Driver tendency to take risks while driving,index,96000.0,0.03267686458333333,1.0119418637850444,-2.5,-0.687,0.026,0.752,2.5
+demand_size,Quantity of goods to be delivered,100kg,96000.0,3.3876260416666666,1.7337595217984603,0.362,2.148,3.006,4.211,10.0
+time_window_tightness,Delivery schedule pressure level,index,96000.0,0.39997695833333335,0.19983647407651955,0.05,0.243,0.385,0.543,0.98
+service_time_min,Time required to complete service at delivery location,minutes,96000.0,12.1670125,5.657559989343567,3.0,7.9,12.0,16.1,37.9
+speed_limit_kmph,Maximum legally allowed vehicle speed,km/h,96000.0,43.898020833333334,10.291646866691597,30.0,40.0,40.0,50.0,60.0
+intersection_density,Number of intersections along the road segment,intersections/km,96000.0,16.56659375,7.692349715789328,5.0,9.0,17.0,25.0,27.0
+road_grade_index,"Standardized indicator of road slope relative to the network average, where positive values indicate steeper uphill terrain and negative values indicate flatter or downhill terrain.",index,96000.0,-0.7030266770833336,1.2862421848225405,-2.698,-2.433,-0.467,0.07,1.525
+road_risk_index,Road infrastructure safety risk score,index,96000.0,0.23580058333333334,1.1723297325525623,-2.085,-0.944,0.476,1.066,1.988
+rain,Rain occurrence indicator,0/1,96000.0,0.31014583333333334,0.462555536259763,0.0,0.0,0.0,1.0,1.0
+rain_intensity,Severity of rainfall,mm/hour,96000.0,1.8497541666666668,3.5841400715780516,0.0,0.0,0.0,2.44,20.0
+temperature_c,Ambient air temperature,Celsius,96000.0,13.664736875000003,3.0450665078661454,0.61,11.56,13.55,15.68,27.44
+visibility_km,Distance the driver can clearly see ahead,km,96000.0,9.365576145833334,0.9177531497052651,3.11,9.1,9.75,10.0,10.0
+event_indicator,External event affecting traffic conditions,0/1,96000.0,0.15353125,0.3605007060067207,0.0,0.0,0.0,0.0,1.0
+roadworks_indicator,Indicates whether road construction is present,0/1,96000.0,0.15645833333333334,0.363291202839738,0.0,0.0,0.0,0.0,1.0
+traffic_index,Numerical congestion level,index,96000.0,0.7837639583333335,0.5418217893342487,-1.0,0.392,0.78,1.169,2.5
+route_risky,Route choice: risky/shorter vs safe/longer,0/1,96000.0,0.39898958333333334,0.489693162740891,0.0,0.0,0.0,1.0,1.0
+eco_mode,Eco-driving mode activation,0/1,96000.0,0.5799479166666667,0.49356951712385005,0.0,0.0,1.0,1.0,1.0
+dispatch_delay_min,Delay before dispatching vehicle,minutes,96000.0,5.57651,5.11345777964145,0.0,0.62,4.73,8.97,25.0
+compatibility_violation,Indicates whether vehicle types are compatible with commodity types,0/1,96000.0,0.13275,0.339306110697454,0.0,0.0,0.0,0.0,1.0
+distance_km,Distance traveled during the trip segment,km,96000.0,6.168457510416667,2.69495081564307,0.92,4.264,6.133,7.996,17.439
+avg_speed_kmph,Average speed during the trip segment,km/h,96000.0,35.4661503125,11.679839135063931,8.0,26.91,34.24,44.15,65.0
+travel_time_min,Time required to complete the trip segment,minutes,96000.0,21.391949166666667,10.0584063175046,5.0,14.5,19.72,26.25,140.29
+harsh_events,"Number of aggressive driving events, such as hard braking, rapid acceleration, and sharp turning.",count,96000.0,0.47429166666666667,0.7281331867298768,0.0,0.0,0.0,1.0,6.0
+fuel_liters,Fuel consumed during the trip segment,liters,96000.0,1.3777764270833335,0.6317289320941161,0.05,0.93,1.348,1.785,4.526
+co2_kg,Carbon dioxide emissions generated during the segment,kg,96000.0,3.6925786145833337,1.700607181535593,0.1,2.49,3.613,4.793,12.137
+risk_score,Composite safety risk indicator,index,96000.0,-1.3794918541666665,0.7717084414057964,-4.247,-1.905,-1.378,-0.86,2.015
+near_miss,"Indicator of a safety-critical event where a collision was narrowly avoided, representing elevated crash risk without an actual accident.",0/1,96000.0,0.51534375,0.499767116842738,0.0,0.0,1.0,1.0,1.0
+crash,Crash occurrence indicator,0/1,96000.0,0.10053125,0.30070859599850613,0.0,0.0,0.0,0.0,1.0
+lateness_min,Delivery delay time,minutes,96000.0,1.9490636458333335,5.826677884690433,0.0,0.0,0.0,0.0,104.23
+on_time,Indicates whether delivery was completed on schedule,0/1,96000.0,0.8249895833333334,0.3799779924117598,0.0,1.0,1.0,1.0,1.0

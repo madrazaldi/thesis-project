@@ -1,0 +1,141 @@
+\Chapter{Reproduction and Evidence Map}
+\label{app:reproduction}
+
+The repository accompanies this manuscript with immutable source inputs, analysis modules, deterministic unit tests, the frozen protocol document, and manuscript build scripts. All thesis sources reside under \path{thesis/}.
+
+\section{Execution Sequence}
+
+Run the commands below from the repository root inside an environment matching Table~\ref{tab:environment}. The pipeline performs no automatic dependency installation: the first command runs the 28 unit tests, the second executes the full design-gated PSM workflow, the third verifies all SHA-256 hashes and regenerates every table, macro, and figure, and the final block compiles the manuscript.
+
+\begin{singlespace}
+\begin{lstlisting}[language=bash,numbers=none]
+python3 -m pytest psm/tests -q
+OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 -m psm.run_psm
+python3 thesis/build_results.py
+cd thesis
+pdflatex -interaction=nonstopmode -halt-on-error main.tex
+bibtex main
+pdflatex -interaction=nonstopmode -halt-on-error main.tex
+pdflatex -interaction=nonstopmode -halt-on-error main.tex
+\end{lstlisting}
+\end{singlespace}
+
+To recreate the exact Python environment on a clean machine prior to running those commands:
+
+\begin{singlespace}
+\begin{lstlisting}[language=bash,numbers=none]
+python3 -m venv ~/.venvs/thesis-psm
+source ~/.venvs/thesis-psm/bin/activate
+pip install numpy==2.4.3 pandas==3.0.2 scipy==1.17.1 \
+    statsmodels==0.14.6 matplotlib==3.10.8 seaborn==0.13.2 pytest==9.2.0
+\end{lstlisting}
+\end{singlespace}
+
+\section{Files and Responsibilities}
+
+Table~\ref{tab:evidence-map} maps every analysis module, test suite, protocol artifact, and manuscript builder file to its role. Row-level matched outputs are regenerated locally rather than committed to git, while compact reviewable CSV summaries are archived under \path{thesis/evidence/}.
+
+\begin{table}[htbp]
+\centering
+\caption{Complete analysis package and manuscript evidence map}
+\label{tab:evidence-map}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{5.8cm}Y}
+\toprule
+Artifact & Purpose \\
+\midrule
+\path{docs/analysis-protocol.md} & Frozen candidate sequence, balance thresholds, and stop rule \\
+\path{psm/config.py} & Centralized paths, covariate sets, seeds, and thresholds \\
+\path{psm/data.py} & Immutable CSV/JSON loading and schema validation \\
+\path{psm/propensity.py} & Named term construction, pivoted QR alias removal, logistic fit \\
+\path{psm/matching.py} & Exact within-vehicle 1:1 caliper matching without replacement \\
+\path{psm/balance.py} & Global numeric, categorical, dispersion, KS, and subgroup SMDs \\
+\path{psm/design.py} & Outcome-independent design assessment and acceptance report \\
+\path{psm/estimation.py} & Matched and naive vehicle-clustered contrasts; Holm adjustment \\
+\path{psm/heterogeneity.py} & Exploratory moderation models and delta-method contrasts \\
+\path{psm/sensitivity.py} & Pair-conditioned McNemar and signed-rank Rosenbaum bounds \\
+\path{psm/plotting.py}, \path{psm/io_utils.py} & Shared plot formatting and deterministic CSV/log writers \\
+\path{psm/run_psm.py} & End-to-end orchestrator writing \path{run_manifest.json} \\
+\path{psm/tests/} & 28 deterministic verification tests across six modules \\
+\path{psm/results/run_manifest.json} & Completion status, package versions, runtime, and SHA-256 hashes \\
+\path{psm/results/matched_pairs.csv} & Full paired records with pair IDs, roles, and match distances \\
+\path{thesis/build_results.py} & Hash verification; auto-generated tables, macros, and figures \\
+\path{thesis/evidence/} & Compact reviewable CSV evidence archived alongside manuscript \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\section{Input Identity}
+
+Table~\ref{tab:input-hashes} records the SHA-256 digests of the two immutable source files analyzed throughout this thesis. These digests lock exact byte identity for reproduction; they do not recover the external generation history.
+
+\begin{table}[htbp]
+\centering
+\caption{SHA-256 digests of the immutable CAUSALOG source files}
+\label{tab:input-hashes}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{5.5cm}Y}
+\toprule
+Source file & SHA-256 digest \\
+\midrule
+\path{causalog_synthetic_urban_logistics.csv} & \texttt{\seqsplit{a58b245bb67a4bfb30a8edaf250b472d81258cf444267608215814316efa57bc}} \\
+\path{causalog_full_data_dictionary_v2.json} & \texttt{\seqsplit{5f54a60d436ae692afb555d3db737bdfaa98f655ef5789126cddc5dba870512a}} \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\Chapter{Supplementary Diagnostic Evidence}
+\label{app:diagnostics}
+
+Table~\ref{tab:variance} reports the complete pre- and post-match numeric balance, descriptive imbalance reduction, continuous variance ratios, and two-sample KS distances underlying the global acceptance gate in Chapter~V.
+
+\input{tables/variance}
+
+Table~\ref{tab:propensity-top} summarizes the twelve largest standardized non-date predictors from the primary pooled logistic propensity model (\path{propensity_defended.csv}), illustrating the opposing roles of latent driver risk propensity and schedule pressure (positive) versus rain and high traffic congestion (negative).
+
+\input{tables/propensity_top}
+
+Complete categorical balance diagnostics across all 163 observed levels of date, day of week, hour, zone, commodity type, and traffic state---including the six day-of-week levels dropped as algebraic aliases during regression---are exported in \path{balance_post_categorical.csv}. Granular per-subgroup diagnostics, including the local eco-mode exception in vehicle 80, are recorded in \path{balance_post_subgroups.csv} and \path{balance_post_subgroup_categorical.csv}.
+
+\Chapter{Selected Implementation Excerpts}
+\label{app:code}
+
+Listing~\ref{lst:cluster} reproduces the vehicle-clustered paired-difference standard error routine implementing Equation~\eqref{eq:cluster-se} in \path{psm/estimation.py}. Production code additionally verifies pair alignment, identical within-pair vehicle IDs, finite outcomes, and at least two vehicle clusters.
+
+\begin{singlespace}
+\begin{lstlisting}[language=Python,caption={Vehicle-clustered uncertainty for paired differences},label={lst:cluster}]
+point = float(diffs.mean())
+unique = np.unique(groups)
+g = unique.size
+scores = np.asarray([
+    np.sum(diffs[groups == value] - point)
+    for value in unique
+])
+se = float(np.sqrt(
+    (g / (g - 1)) * np.sum(scores**2) / diffs.size**2
+))
+critical = float(stats.t.ppf(0.975, df=g - 1))
+ci_low = point - critical * se
+ci_high = point + critical * se
+\end{lstlisting}
+\end{singlespace}
+
+Listing~\ref{lst:holm} reproduces the step-down Holm multiplicity adjustment \citep{Holm1979} applied exclusively to the two confirmatory matched safety $p$-values (\var{crash} and \var{near\_miss}), enforcing monotonicity via a running maximum capped at one.
+
+\begin{singlespace}
+\begin{lstlisting}[language=Python,caption={Holm adjustment for the matched safety family},label={lst:holm}]
+ordered = sorted(
+    safety_index, key=lambda idx: result.at[idx, "p_value"]
+)
+running = 0.0
+m = len(ordered)
+for rank, idx in enumerate(ordered):
+    adjusted = min(
+        1.0, (m - rank) * result.at[idx, "p_value"]
+    )
+    running = max(running, adjusted)
+    result.at[idx, "holm_p_safety"] = running
+\end{lstlisting}
+\end{singlespace}

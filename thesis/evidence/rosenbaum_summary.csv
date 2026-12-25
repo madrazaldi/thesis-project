@@ -1,0 +1,5 @@
+outcome,kind,gamma_star
+crash,binary,1.3500000000000003
+near_miss,binary,1.3500000000000003
+lateness_min,continuous,1.1
+fuel_liters,continuous,1.3000000000000003

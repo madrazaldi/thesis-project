@@ -1,0 +1,6 @@
+seed,n_matched,accepted,numeric_smd,categorical_smd,continuous_variance_ratio,continuous_ks,subgroup_rms,small_subgroups
+20260424,34027,True,0,0,0,0,0,0
+20260425,34050,True,0,0,0,0,0,0
+20260426,34045,True,0,0,0,0,0,0
+20260427,34065,True,0,0,0,0,0,0
+20260428,34038,True,0,0,0,0,0,0

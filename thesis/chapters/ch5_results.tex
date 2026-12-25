@@ -1,0 +1,188 @@
+\Chapter{Results and Discussion}
+\label{ch:results}
+
+This chapter presents the outputs of the verified analysis run and evaluates what they establish. Section~\ref{sec:results} reports candidate design acceptance, propensity-score overlap and retention, covariate balance, matched safety and operational contrasts, exploratory moderation across all four outcomes, robustness and hidden-bias sensitivity, and an end-to-end evaluation scorecard aligned with Table~\ref{tab:evaluation}. Section~\ref{sec:discussion} interprets the confounding mechanisms behind these estimates, links them to Chapter~II, and summarizes the operational data requirements for real-world deployment.
+
+\section{Results}
+\label{sec:results}
+
+\subsection{Experimental scenarios and design acceptance}
+
+The pipeline evaluates the immutable CAUSALOG artifact (96.000 rows, 43 columns, 120 vehicles, zero missing or duplicate records) under the three predeclared propensity specifications from Section~\ref{sec:finite-protocol}: Baseline, Pressure, and Environment. All specifications use unpenalized pooled logistic regression, exact within-vehicle 1:1 matching without replacement, a 0{,}2 logit-SD caliper, and primary seed \texttt{20260424}, with four additional seeds (\texttt{20260425}--\texttt{20260428}) checking order sensitivity under the primary model.
+
+Table~\ref{tab:candidates} reports design acceptance across the three predeclared candidates. All three satisfy every global balance, dispersion, empirical-distribution, and aggregate subgroup criterion. Baseline is therefore frozen as the primary design strictly by predeclared sequence order, while Pressure and Environment serve as functional-form sensitivity scenarios.
+
+\input{tables/candidates}
+
+\subsection{Propensity overlap and matching retention}
+
+Figure~\ref{fig:score-overlap} compares the estimated propensity-score distributions before and after exact within-vehicle matching. Before matching (left panel), risky-route segments concentrate at higher fitted probabilities (mean 0{,}451 versus 0{,}365 for safe-route segments), reflecting systematic selection on driver risk propensity, schedule pressure, weather, and traffic (McFadden $R^2 = 0{,}067$, reported descriptively only; the twelve largest standardized non-date logit predictors appear in Appendix~\ref{app:diagnostics}, Table~\ref{tab:propensity-top}). After matching (right panel), the treated and control score distributions align closely across the common support (means 0{,}430 versus 0{,}429), while the upper tail of the risky-route distribution thins slightly where same-vehicle safe controls become scarce.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_common_support}
+\caption{Estimated propensity-score distributions before and after exact within-vehicle matching (dashed lines mark arm means)}
+\label{fig:score-overlap}
+\end{figure}
+
+Table~\ref{tab:retention} summarizes matching retention and logit-distance diagnostics. Under the realized caliper of \CaliperValue{} logit units, the primary design retains \MatchedPairs{} of \TreatedTotal{} treated segments (\RetainedPercent{}\%) across all 120 vehicles, with a median match distance of 0{,}00294 logit units and a maximum distance below the caliper. Among the \DroppedPairs{} excluded treated segments (\DroppedPercent{}\%), only 16 lack any initially eligible same-vehicle control within the caliper; the remaining 4.260 are excluded because eligible controls inside the same vehicle are exhausted by earlier matches.
+
+\input{tables/retention}
+
+Per-vehicle retention diagnostics explain this control-exhaustion pattern directly. Across the 120 vehicles, retained pairs range from 158 to 332 (median 290{,}5), and per-vehicle retention rates span 62{,}3\% (vehicle 84, with 299 of 480 treated segments matched) to 100\% (14 vehicles), with 17 vehicles falling below 80\%. Crucially, vehicle risky-route share correlates almost perfectly with latent driver risk propensity ($r = 0{,}973$), and 16 of the 120 vehicles have strictly more risky-route segments than safe-route segments---creating 599 surplus treated segments that are mathematically unmatchable under 1:1 matching without replacement. Table~\ref{tab:excluded} confirms that exhausted-control segments carry much higher mean driver risk propensity (0{,}994 versus 0{,}127) and higher schedule pressure, alongside lower traffic and dispatch delay, than retained treated segments.
+
+\input{tables/excluded}
+
+\subsection{Covariate balance}
+
+Figure~\ref{fig:love} displays pre- and post-match absolute SMDs for all 19 modeled numeric and transformed terms in the Baseline specification. Prior to matching, substantial imbalances appear in driver risk propensity ($|\mathrm{SMD}| = 0{,}318$), driver risk $\times$ schedule pressure ($0{,}288$), rain ($0{,}283$), $\text{traffic index}^2$ ($0{,}274$), and traffic index ($0{,}251$). After exact within-vehicle matching, every modeled term falls sharply below the 0{,}10 gate: the largest post-match numeric $|\mathrm{SMD}|$ is \MaxNumericSMD{} (schedule pressure), representing 95{,}7\% to 100{,}0\% imbalance reduction across all major confounders, and the largest categorical-level $|\mathrm{SMD}|$ across all 163 date, day-of-week, hour, zone, commodity, and traffic-state levels is \MaxCategoricalSMD{}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth,height=14.5cm,keepaspectratio]{figures/fig_love_plot}
+\caption{Absolute standardized mean differences for modeled numeric and transformed terms before and after matching}
+\label{fig:love}
+\end{figure}
+
+Distributional balance extends well beyond means. Continuous post-match variance ratios span \MinVR{} to \MaxVR{} (inside $[0{,}80;\; 1{,}25]$), and the maximum two-sample KS distance is \MaxKS{} (well below 0{,}10). Full term-by-term pre/post SMDs, percentage imbalance reductions, variance ratios, and KS distances appear in Appendix~\ref{app:diagnostics} (Table~\ref{tab:variance}). Figure~\ref{fig:quantiles} contrasts the 1st, 25th, 50th, 75th, and 99th percentiles before and after matching for traffic index, schedule pressure, and dispatch delay: whereas pre-match open squares deviate visibly from the equality diagonal, post-match solid circles lie virtually on top of it.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_quantiles}
+\caption{Empirical quantile comparisons before and after matching for key decision-context covariates}
+\label{fig:quantiles}
+\end{figure}
+
+Table~\ref{tab:subgroups} contrasts aggregate subgroup screening against worst-case local imbalances. Every grouping family passes the predeclared RMS threshold ($R_j < 0{,}10$; largest vehicle RMS = \MaxVehicleRMS{}). Locally, however, individual subgroup imbalances persist: within vehicles, the worst numeric term is eco mode in vehicle 80 ($|\mathrm{SMD}| = \MaxVehicleSMD{}$), and 28{,}3\% of vehicles exceed 0{,}10 on the most affected time-varying term. Local categorical diagnostics follow the same pattern (max $|\mathrm{SMD}| = 0{,}322$ within vehicles, 0{,}122 within zones, 0{,}053 within traffic states). The accepted design therefore supports aggregate retained-sample balance rather than uniformly balanced vehicle-specific contrasts.
+
+\input{tables/subgroups}
+
+Table~\ref{tab:omitted} reports balance diagnostics for the five roadway fields conservatively excluded from the propensity model as possible route mediators. All five exhibit tiny post-match imbalances ($|\mathrm{SMD}| \le 0{,}0033$, $\mathrm{KS} \le 0{,}0020$); they were left excluded from the propensity model after observing this result.
+
+\input{tables/omitted}
+
+\subsection{Safety and operational effect estimates}
+
+Table~\ref{tab:effects} and Figure~\ref{fig:effects-comparison} present the core empirical findings, comparing the unadjusted full-sample benchmark against the matched retained-sample ATT with vehicle-cluster-robust 95\% confidence intervals. Accounting for vehicle clustering inflates paired standard errors relative to unclustered paired differences by +\CrashSEInfl{}\% for crash (0{,}229 to 0{,}247 pp) and +\NearMissSEInfl{}\% for near miss (0{,}375 to 0{,}411 pp), confirming non-trivial within-vehicle correlation in safety outcomes.
+
+\input{tables/primary_effects}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_effects_comparison}
+\caption{Naive full-sample versus matched retained-sample effect estimates with vehicle-clustered 95\% confidence intervals}
+\label{fig:effects-comparison}
+\end{figure}
+
+Among the \MatchedPairs{} retained pairs, risky-route designation increases crash occurrence by \CrashEffect{} percentage points (95\% CI: \CrashLow{} to \CrashHigh{}, Holm-adjusted $p < 0{,}001$) and near-miss occurrence by \NearMissEffect{} percentage points (95\% CI: \NearMissLow{} to \NearMissHigh{}, Holm-adjusted $p < 0{,}001$). Strikingly, both matched safety penalties are \textbf{38\% larger} than their naive full-sample counterparts (\NaiveCrashEffect{} and \NaiveNearMissEffect{} pp). Conversely, the secondary matched lateness reduction of \LatenessEffect{} minutes (95\% CI: \LatenessLow{} to \LatenessHigh{}) is \textbf{60\% smaller} in magnitude than the naive difference (\NaiveLatenessEffect{} minutes), while matched fuel savings stand at \FuelEffect{} liters per segment (95\% CI: \FuelLow{} to \FuelHigh{}).
+
+Table~\ref{tab:matched-rates} expresses the matched contrasts as group outcome levels. Crash occurrence rises from \CrashSafeRate{}\% on comparable safe-route segments to \CrashRiskyRate{}\% on risky-route segments---a relative risk of \CrashRR{} (roughly one-third higher). Decomposed by discordant pairs, only the risky-route segment crashed in \CrashOnlyT{} pairs, only the safe-route segment crashed in \CrashOnlyC{} pairs, both crashed in \CrashBoth{} pairs, and neither crashed in \CrashNeither{} pairs; thus $100 \times (\CrashOnlyT{} - \CrashOnlyC{})/\MatchedPairs{} = \CrashEffect{}$ percentage points. Scaled intuitively to 100 retained risky-route segments in the synthetic dataset, risky-route designation corresponds to roughly 2{,}9 additional crashes and 7{,}8 additional near misses in exchange for 24{,}8 minutes less cumulative lateness (approximately 14{,}9 seconds per segment) and 10{,}4 liters less fuel.
+
+\input{tables/matched_rates}
+
+\subsection{Exploratory effect modification}
+
+Figure~\ref{fig:moderation} plots the model-implied conditional crash-risk difference across standardized driver risk propensity from $-2$ to $+2$ SD (inside the observed matched range of $-2{,}69$ to $+2{,}43$ SD). The point estimate rises from 1{,}61 percentage points at $-2$ SD to 4{,}65 percentage points at $+2$ SD; however, the underlying logistic treatment-by-moderator interaction is not statistically significant at the 0{,}05 level ($\hat{\delta} = 0{,}0407$, $p = \CrashModP{}$), indicating that much of the probability-scale slope reflects the nonlinear logistic link acting on rising baseline crash risk \citep{AiNorton2003}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_heterogeneity_crash}
+\caption{Exploratory conditional crash-risk difference by standardized driver risk propensity}
+\label{fig:moderation}
+\end{figure}
+
+For completeness and to prevent selective reporting, Table~\ref{tab:moderation-summary} summarizes the same exploratory moderation model across all four outcomes. Whereas lateness ($p = 0{,}240$) and fuel ($p = 0{,}929$) show no meaningful interaction with driver risk propensity, near miss exhibits a highly significant negative log-odds interaction ($\hat{\delta} = -0{,}0693$, $p < 0{,}001$), with the conditional near-miss difference narrowing from 11{,}04 percentage points at $-2$ SD to 4{,}25 percentage points at $+2$ SD as baseline near-miss rates approach high prevalence among risk-prone drivers.
+
+\input{tables/moderation_summary}
+
+\subsection{Robustness, hidden-bias sensitivity, and evaluation scorecard}
+
+Tables~\ref{tab:seeds} and~\ref{tab:spec-effects} evaluate sensitivity to matching order and propensity functional form. All five random matching seeds (34.027 to 34.065 pairs) and all three predeclared specifications pass the balance gate and yield tightly clustered estimates in the same direction for every outcome: across all combined scenarios, crash contrasts span 2{,}92 to 2{,}99 pp, near-miss contrasts 7{,}38 to 7{,}86 pp, lateness $-0{,}289$ to $-0{,}231$ minutes, and fuel $-0{,}105$ to $-0{,}101$ liters.
+
+\input{tables/seeds}
+\input{tables/specification_effects}
+
+Table~\ref{tab:sensitivity} and Figure~\ref{fig:sensitivity} report pair-conditioned Rosenbaum bounds across $\Gamma$. Worst-case two-sided $p$-values first exceed 0{,}05 at $\Gamma = \CrashGamma{}$ for both crash and near miss, $\Gamma = \LatenessGamma{}$ for lateness, and $\Gamma = \FuelGamma{}$ for fuel. Thus, the safety findings exhibit moderate sensitivity to hidden bias, whereas the lateness contrast is highly fragile---an unmeasured confounder altering within-pair assignment odds by just 10\% suffices to push its worst-case $p$-value above 0{,}05.
+
+\input{tables/sensitivity}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_sensitivity}
+\caption{Pair-conditioned Rosenbaum sensitivity curves around the first crossings of $\alpha = 0{,}05$}
+\label{fig:sensitivity}
+\end{figure}
+
+Table~\ref{tab:scorecard} closes the evaluation framework defined in Chapter~III (Table~\ref{tab:evaluation}), mapping all six evaluation questions directly to the empirical evidence obtained in Chapters~IV and~V.
+
+\begin{table}[!htb]
+\centering
+\caption{Summary evaluation scorecard mapping Chapter~III criteria to observed results}
+\label{tab:scorecard}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{3.1cm}L{3.3cm}L{4.0cm}Y}
+\toprule
+Evaluation question & Frozen criterion & Observed result & Assessment \\
+\midrule
+Group comparability & $|\mathrm{SMD}|<0{,}10$; VR 0{,}80--1{,}25; KS $<0{,}10$; RMS $<0{,}10$ & Max numeric $|\mathrm{SMD}| = \MaxNumericSMD{}$; cat.\ \MaxCategoricalSMD{}; VR \MinVR{}--\MaxVR{}; KS \MaxKS{}; vehicle RMS \MaxVehicleRMS{} & \textbf{Pass} (aggregate gate met; local vehicle exceptions logged) \\
+Sample coverage & Report retention and excluded-segment profile & \MatchedPairs{} / \TreatedTotal{} (\RetainedPercent{}\%) retained across 120 vehicles; 4.260 exhausted, 16 no initial match & \textbf{Documented} (estimand scoped to retained pairs) \\
+Inferential precision & Vehicle-clustered 95\% CI ($t_{119}$); Holm $p$ on safety & Crash: \CrashEffect{} pp [\CrashLow{}; \CrashHigh{}], Holm $p < 0{,}001$; near miss: \NearMissEffect{} pp, Holm $p < 0{,}001$ & \textbf{Precise} (SE inflated +\CrashSEInfl{}\% / +\NearMissSEInfl{}\% by clustering) \\
+Choice stability & All seeds and specs pass gate and keep direction & 5/5 seeds and 3/3 specifications pass; crash 2{,}92--2{,}99 pp, lateness $-0{,}289$ to $-0{,}231$ min & \textbf{Stable} across tested implementation choices \\
+Hidden-bias fragility & Report first $\Gamma^*$ crossing $\alpha = 0{,}05$ & Safety $\Gamma^* = \CrashGamma{}$; fuel \FuelGamma{}; lateness \LatenessGamma{} & \textbf{Moderate} (safety) to \textbf{fragile} (lateness) \\
+Program correctness & All unit tests pass; hash-verified manuscript build & 28/28 pytest tests pass; \RunSeconds{}\,s end-to-end run; all SHA-256 hashes verified & \textbf{Verified} end to end \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}
+
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{Why matching amplified safety penalties and shrank lateness savings}
+
+The most striking empirical result in Table~\ref{tab:effects} is the direction of adjustment: controlling for pre-decision covariates \textbf{increased} both crash and near-miss estimates by 38\% while \textbf{shrinking} the apparent lateness advantage by 60\%. This pattern reflects \textbf{negative (suppressor) confounding} by adverse weather and traffic congestion, visible directly in the pre-match balance profile (Figure~\ref{fig:love}) and standardized propensity drivers (Table~\ref{tab:propensity-top}).
+
+In the CAUSALOG records, risky routes are systematically \textbf{avoided} during rain ($\mathrm{SMD}_{\text{pre}} = -0{,}283$; standardized logit $\hat{\beta} = -0{,}265$), heavy traffic ($\mathrm{SMD}_{\text{pre}} = -0{,}251$; medium/low traffic states strongly positive relative to high traffic), and high dispatch delay ($\mathrm{SMD}_{\text{pre}} = -0{,}178$). Because rain and congestion independently \emph{elevate} crash occurrence and delivery lateness---consistent with empirical road-safety findings on wet-weather and traffic exposure \citep{BrodskyHakkert1988,LordMannering2010,Lemp2011}---their concentration in the safe-route arm artificially raised the unadjusted safe-route crash rate (9{,}21\% naive versus 8{,}57\% matched) and inflated unadjusted safe-route lateness (2{,}20 versus 1{,}83 minutes). Matching removed this suppressor bias, revealing a larger safety penalty for risky-route designation and a substantially smaller true time saving. Meanwhile, the opposing positive confounder---latent driver risk propensity ($\mathrm{SMD}_{\text{pre}} = +0{,}318$)---was eliminated identically inside every pair by exact within-vehicle matching.
+
+Together, the matched contrasts describe an asymmetric safety--efficiency trade-off within the synthetic artifact: modest time and fuel reductions accompany a roughly one-third relative increase in recorded crash occurrence. As noted in urban-freight carrier studies \citep{HolguinVeras2008,Ma2025}, translating such multi-objective contrasts into dispatch policy requires explicit monetary crash-severity weights, service-level penalties, and empirically calibrated event rates---none of which are supplied here.
+
+\subsection{Retention, control exhaustion, and global versus local balance}
+
+The retention breakdown demonstrates why common-support losses in clustered 1:1 matching cannot be dismissed as simple marginal tail trimming. Almost all exclusions (4.260 of 4.276) stemmed from finite control supply inside vehicles whose drivers frequently took the risky route---16 vehicles literally contained more treated than control segments. Because exhausted-control segments belong predominantly to high-risk-propensity drivers under tighter schedules (Table~\ref{tab:excluded}), the estimated ATT applies strictly to the retained common-support population and cannot be extrapolated linearly across excluded segments. Alternative estimators such as matching with replacement, optimal full matching \citep{Hansen2004}, or overlap weighting \citep{LiMorganZaslavsky2018} would avoid discarding these high-propensity treated segments at the cost of unequal control weighting and a shifted target estimand.
+
+Global balance diagnostics confirm that the design neutralizes \citet{KingNielsen2019}'s warning against balance-degrading matching on this dataset, achieving $|\mathrm{SMD}| \le \MaxNumericSMD{}$, tight variance ratios, and near-exact quantile alignment \citep{Austin2009}. Yet the contrast between passing aggregate vehicle RMS (\MaxVehicleRMS{}) and local exceptions such as eco mode in vehicle 80 ($|\mathrm{SMD}| = \MaxVehicleSMD{}$) underscores that exact vehicle matching balances only vehicle-constant variables automatically; time-varying covariates remain balanced in aggregate rather than inside every single vehicle. Similarly, the tiny post-match SMDs on excluded roadway fields (Table~\ref{tab:omitted}) are reassuring empirically but cannot resolve their undocumented pre- versus post-designation timing; keeping them out of adjustment preserves the conservative causal-timing boundary \citep{Brookhart2006,Pearl2009}.
+
+\subsection{Exploratory effect modification and hidden-bias sensitivity}
+
+Comparing crash and near-miss moderation in Table~\ref{tab:moderation-summary} illustrates why effect modification in binary models must be inspected on both log-odds and probability scales \citep{AiNorton2003}. For crash, the rising percentage-point curve (1{,}61 to 4{,}65 pp) lacks strong log-odds interaction evidence ($p = \CrashModP{}$) and is largely compatible with a constant multiplicative effect acting on higher baseline risk. For near miss, by contrast, baseline prevalence among high-risk drivers already exceeds 55\%, producing strong ceiling compression that manifests as a highly significant negative log-odds interaction ($p < 0{,}001$) and a shrinking risk difference at $+2$ SD. Because driver risk propensity is constant within vehicle, both curves rely on between-vehicle parametric extrapolation and remain strictly exploratory.
+
+In the sensitivity analysis, the safety crossings at $\Gamma^* = \CrashGamma{}$ \citep{Rosenbaum1987} mean that an unmeasured confounder shifting within-pair assignment odds by up to 35\% suffices to render the worst-case sharp-null $p$-value non-significant; it does not mean 35\% of the effect is confounded. Lateness ($\Gamma^* = \LatenessGamma{}$) is far more vulnerable to hidden bias, reinforcing caution around the punctuality anomalies documented in Chapter~III. Because conventional Rosenbaum bounds treat matched pairs as independent and omit within-vehicle clustering, they serve strictly as a supplementary fragility check rather than a formal test of the clustered ATT.
+
+\subsection{Relationship to prior research and study objectives}
+
+This study closes its four specific objectives from Chapter~I while positioning clearly against Chapter~II. Unlike route-choice prediction \citep{Zheng2024} or associational crash-severity models \citep{ChenChen2011}, it formulates per-segment route designation as a counterfactual treatment. Extending road-safety propensity studies focused on fixed roadway sites or known-DGP simulations \citep{AulDavis2006,LiGraham2019,Zhang2021}, it operationalizes multilevel within-vehicle matching \citep{ArpinoMealli2011}, multidimensional balance gating \citep{Austin2009,KingNielsen2019}, finite-cluster sandwich inference avoiding the invalid matching bootstrap \citep{AbadieImbens2008,CameronMiller2015}, and Holm multiplicity control \citep{Holm1979} in a single hash-verified pipeline.
+
+\subsection{Threats to interpretation and operational readiness blueprint}
+
+Four core limitations bound the conclusions: (1) observed balance cannot verify conditional exchangeability under undocumented assignment rules and potential unmeasured confounders $U$; (2) estimates apply strictly to the \MatchedPairs{} retained pairs rather than the 4.276 excluded high-propensity segments; (3) vehicle-clustered sandwich variance captures arbitrary within-vehicle dependence but assumes independence across vehicles, leaving shared date/zone congestion shocks or interference outside the covariance model; and (4) CAUSALOG's synthetic provenance, uncalibrated crash rates, anomalous crash--lateness records, and directly observed latent traits prevent external transportability or ground-truth recovery claims \citep{Morris2019}.
+
+To fulfill the practical benefit stated in Chapter~I, Table~\ref{tab:operational-readiness} translates each of these methodological limitations into the concrete fleet-data and engineering prerequisites required before running an analogous causal study on real urban logistics operations.
+
+\begin{table}[htbp]
+\centering
+\caption{Operational data prerequisites for translating this workflow to real urban freight fleets}
+\label{tab:operational-readiness}
+\begin{singlespace}\footnotesize\renewcommand{\arraystretch}{1.15}
+\begin{tabularx}{\textwidth}{L{3.5cm}L{3.7cm}Y}
+\toprule
+CAUSALOG limitation & Threat to causal validity & Required real-world fleet measurement \\
+\midrule
+Synthetic latent driver/vehicle traits & Unobserved confounding if omitted in practice & Historical telematics indices (harsh braking, speeding, prior incidents), driver tenure, and maintenance/odometer logs \\
+Undocumented route-labeling rule & Consistency violation (multiple versions of ``risky'') & Pre-dispatch routing-API candidate sets recording planned distance, road class, and explicit selection criterion \\
+Ambiguous roadway timing & Mediator vs.\ confounder bias & Time-stamped pre-dispatch snapshots of candidate-route road geometry vs.\ realized GPS trajectory \\
+Uncalibrated binary crash/lateness labels & Non-transportable risk and cost trade-offs & Validated telematics/insurance crash-severity records, verified delivery timestamps, and monetary cost weights \\
+Single-level vehicle clustering & Cross-vehicle date/corridor interference & Multi-day fleet logs supporting two-way cluster variance (vehicle $\times$ date/zone) and corridor-level exposure tracking \\
+\bottomrule
+\end{tabularx}
+\end{singlespace}
+\end{table}

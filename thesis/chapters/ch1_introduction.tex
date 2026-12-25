@@ -1,0 +1,64 @@
+\Chapter{Introduction}
+
+\section{Background}
+
+Urban logistics operations force a recurring practical choice. Under delivery deadlines, congestion, weather, road conditions, and vehicle constraints, each trip segment is served either by a longer route designated as safer or by a shorter route designated as riskier. The operational gain expected from the shorter route may be paid for in safety exposure, so the two objectives urban freight operators care about most can point in opposite directions.
+
+This tension matters against the broader safety burden of road transport. The World Health Organization estimates 1{,}19 million annual road-traffic deaths \citep{WHO2023}, and urban freight vehicles share the dense, mixed-traffic corridors in which that burden arises. Safer and more reliable freight movement directly connects to Sustainable Development Goals 3, 9, and 11 on health, resilient infrastructure, and sustainable cities \citep{UnitedNations2015}. Judging whether a routing practice is worth its safety cost requires an estimate of what would have happened to the same trip segment under the alternative route, not merely a description of what happened on the routes actually taken.
+
+Existing analytical families answer related but different questions. Crash-frequency and severity models quantify associations between driver, vehicle, roadway, and environmental factors and safety outcomes \citep{LordMannering2010,ChenChen2011,Lemp2011}. Route-choice models explain selection among alternatives through travel time, cost, reliability, and perceived risk \citep{McFadden1974,Prato2009,Zheng2024}. Optimization models compute efficient routes under operational constraints \citep{Xin2026}. Each family treats route designation as an outcome to be predicted or a decision variable to be optimized; none, by itself, estimates the counterfactual safety outcome for the same segment under an alternative route designation.
+
+The supplied CAUSALOG data illustrate why an unadjusted comparison cannot fill that gap. As shown in Figure~\ref{fig:outcome-by-route}, segments with risky-route designation (\var{route\_risky} $=1$) record an unadjusted crash rate of 11{,}32\% versus 9{,}21\% on designated safe routes (a raw gap of \NaiveCrashEffect{} percentage points) and a near-miss rate of 54{,}94\% versus 49{,}28\% (\NaiveNearMissEffect{} percentage points), alongside lower mean lateness (\NaiveLatenessEffect{} minutes) and fuel use (\NaiveFuelEffect{} liters). These descriptive differences confound the route effect with pre-decision conditions: in the supplied records, risky routes are systematically avoided during rain and heavy congestion---conditions that themselves elevate crashes and lateness---while being selected more often by higher-risk driver profiles. Raw group differences can therefore understate safety penalties and exaggerate time savings. Moreover, 96.000 segment records come from only 120 vehicles, so row-level independence is untenable and conventional standard errors are unreliable.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{figures/fig1_outcome_by_route}
+  \caption{Unadjusted full-sample outcomes by route designation}
+  \label{fig:outcome-by-route}
+\end{figure}
+
+To turn this confounded raw comparison into a fair counterfactual contrast, this research applies propensity score matching (PSM) as a design-stage adjustment method \citep{RosenbaumRubin1983,Stuart2010,GreiferStuart2021}. Conceptually, a logistic regression estimates each segment's probability of receiving the risky route using only information observed before the decision (the propensity score). Each risky-route segment is then paired with a safe-route segment from the same vehicle that had nearly the same score. Across the matched pairs, the two groups share comparable pre-decision conditions---approximating what random assignment would produce---and the average within-pair outcome difference estimates the route effect. Because counterfactual outcomes are never observed, PSM is evaluated not by predictive accuracy, but by whether the paired groups achieve covariate balance before outcomes are analyzed.
+
+No new algorithm is claimed here; PSM is chosen because four properties fit this setting directly. First, \var{route\_risky} is a single binary decision at a well-defined decision epoch. Second, matching separates design from outcome analysis: group comparability is verified on covariates alone against predeclared thresholds before effect estimation proceeds. Third, the repeated-vehicle structure becomes an asset rather than merely a nuisance: every one of the 120 vehicles operates on both routes, so exact within-vehicle matching eliminates all vehicle-constant attributes by construction. Fourth, overlap, retention, balance, and hidden-bias sensitivity are explicitly inspectable rather than assumed, directly addressing the warning that mechanical matching can worsen imbalance \citep{KingNielsen2019}. Because descriptive outcome frequencies were examined before the final design was frozen, the workflow is documented as transparently post hoc rather than prospectively outcome-blind.
+
+The scope of the contribution is shaped by the supplied data. CAUSALOG is an externally supplied, unpublished synthetic artifact whose generating equations, route-labeling rule, and true causal effects were not provided \citep{CAUSALOG2026}. Its high event rates are synthetic labels rather than calibrated real-world risks. The contribution is therefore a complete, auditable, and reproducible methodological case study: estimating the retained-sample average treatment effect on the treated (ATT) of risky-route designation on crash and near-miss occurrence, accompanied by secondary operational contrasts, vehicle-clustered inference, and hidden-bias sensitivity, while stating the exact measurements required for a future empirical study.
+
+\section{Problem Formulation}
+
+The safety consequence of risky-route designation cannot be established directly from the supplied urban-logistics trip records because raw comparisons are descriptive rather than counterfactual. Risky-route and safe-route segments differ systematically in driver profile, vehicle state, schedule pressure, weather, and traffic, confounding the route effect with the conditions under which routes are assigned. In addition, grouping 96.000 segments across only 120 vehicles invalidates row-level independence assumptions.
+
+The desired output is a counterfactual estimate, for treated segments retained in common support, of the difference in crash occurrence (primary safety outcome) and near-miss occurrence (second safety outcome) attributable to risky-route designation rather than safe-route designation. Because routing decisions also affect operations, the design must yield bounded secondary estimates for lateness and fuel consumption and an exploratory assessment of how the crash-risk difference varies with driver risk propensity. That estimate must rest on explicit identification assumptions, pass predeclared multidimensional balance diagnostics before outcome estimation, account for within-vehicle clustering in uncertainty intervals, and quantify sensitivity to unmeasured confounding. Closing the gap between raw descriptive contrasts and this diagnosable, dependence-aware counterfactual estimate defines the research problem.
+
+\section{Research Limitations}
+
+The scope of this study reflects both deliberate boundaries that focus the analysis on one causal contrast and constraints imposed by the externally supplied material:
+
+\begin{enumerate}
+  \item \textbf{Single synthetic artifact.} The immutable input is one externally supplied CSV of 96.000 segment records across 120 vehicles, 15 zones, and 120 dates. Unknown generating equations and causal truth prevent estimator-recovery validation or real-world risk calibration.
+  \item \textbf{Operational treatment definition.} The intervention is assignment of an eligible segment at the decision epoch to the provider-designated risky/shorter route (\var{route\_risky} $=1$) rather than the safe route ($0$). Because the labeling rule and decision-maker are undocumented, conclusions are conditional on this operational coding.
+  \item \textbf{Outcome hierarchy.} Crash is the primary binary safety outcome and near miss is the second safety outcome (Holm-adjusted across the two). Lateness and fuel are secondary operational outcomes; effect modification is exploratory.
+  \item \textbf{Unverifiable causal assumptions.} Conditional exchangeability may fail if unrecorded factors affect both route choice and safety, and interference may arise if one vehicle's route alters congestion for others.
+  \item \textbf{Retained target population.} Exact within-vehicle matching targets treated segments retained in common support, not all treated segments or operational fleets; excluded segments are profiled separately.
+  \item \textbf{Synthetic latent features.} Driver skill, driver risk propensity, and vehicle maintenance are directly recorded latent variables that would require imperfect proxy measurements in real operations.
+\end{enumerate}
+
+\section{Research Objectives}
+
+The general objective of this research is to estimate how much risky-route designation changes crash occurrence in the supplied urban-logistics dataset by comparing risky-route segments only with comparable same-vehicle safe-route segments, and to evaluate how far the resulting estimate can be trusted. Framed as a system, the input is the CAUSALOG trip-segment records, the process is exact within-vehicle propensity score matching gated by covariate-balance diagnostics, and the output is the estimated outcome differences with vehicle-clustered uncertainty and sensitivity bounds. Four specific objectives divide this aim:
+
+\begin{enumerate}
+  \item Implement and diagnose an exact within-vehicle PSM design using overlap, retention, standardized mean differences, variance ratios, distributional diagnostics, and subgroup balance, confirming that all criteria fixed before outcome analysis are met.
+  \item Estimate vehicle-cluster-aware risk differences for crash and near miss among retained treated segments and report Holm-adjusted inference across the two safety outcomes.
+  \item Estimate secondary lateness and fuel differences and exploratory conditional crash-risk differences across standardized driver risk propensity with vehicle-clustered uncertainty bands.
+  \item Evaluate stability across matching seeds and propensity specifications as well as sensitivity to hidden bias without interpreting sensitivity diagnostics as proof of exchangeability.
+\end{enumerate}
+
+\section{Research Benefits}
+
+\subsection{Academic benefits}
+
+This study provides a complete, reproducible workflow for applying propensity-score design to clustered logistics-style observational data. It links causal timing, multidimensional balance verification, common-support retention accounting, cluster-robust inference, and hidden-bias sensitivity in a single documented codebase and audit trail.
+
+\subsection{Practical benefits}
+
+Beyond illustrating the safety--efficiency trade-off within the supplied dataset, this work delivers an explicit blueprint of the pre-decision measurements, telematics proxies, route-logging timestamps, and validation criteria that fleet operators and empirical researchers must collect before drawing policy or dispatch conclusions from real freight records.

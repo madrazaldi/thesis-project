@@ -1,0 +1,17 @@
+\begin{table}[htbp]
+\centering
+\caption{Naive and matched outcome contrasts with vehicle-clustered 95\% confidence intervals}
+\label{tab:effects}
+\begin{singlespace}\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcrcl}
+\toprule
+Outcome (unit) & Naive difference [95\% CI] & Matched diff. & Matched 95\% CI & $p$-value \\ \midrule
+Crash (pp) & 2{,}11 [1{,}70; 2{,}52] & 2{,}92 & [2{,}44; 3{,}41] & $< 0{,}001$$^{\dagger}$ \\
+Near miss (pp) & 5{,}66 [4{,}93; 6{,}39] & 7{,}81 & [7{,}00; 8{,}63] & $< 0{,}001$$^{\dagger}$ \\
+Lateness (min) & \ensuremath{-}0{,}618 [\ensuremath{-}0{,}690; \ensuremath{-}0{,}545] & \ensuremath{-}0{,}248 & [\ensuremath{-}0{,}320; \ensuremath{-}0{,}177] & $< 0{,}001$ \\
+Fuel (L) & \ensuremath{-}0{,}117 [\ensuremath{-}0{,}127; \ensuremath{-}0{,}107] & \ensuremath{-}0{,}104 & [\ensuremath{-}0{,}113; \ensuremath{-}0{,}094] & $< 0{,}001$ \\
+\bottomrule
+\end{tabular}
+\par\vspace{3pt}{\footnotesize\raggedright\textit{Note:} Naive full-sample contrasts ($N = 96.000$) and matched-pair contrasts ($N_m = 34.027$ pairs; $G = 120$ vehicle clusters) both use vehicle-cluster-robust sandwich standard errors and $t_{119}$ critical values. $^{\dagger}$Holm-adjusted across the two confirmatory safety outcomes; secondary operational $p$-values are unadjusted.\par}
+\end{singlespace}
+\end{table}

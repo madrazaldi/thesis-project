@@ -1,0 +1,173 @@
+% Paper and margins -- DIKE 2025 specification (A4; top/left 4 cm, bottom/right 3 cm)
+\usepackage[
+  a4paper,
+  top=4cm, left=4cm,
+  bottom=3cm, right=3cm
+]{geometry}
+
+% Font: Times New Roman equivalent, 12 pt throughout
+\usepackage{amsmath, amssymb}
+\usepackage{newtxtext,newtxmath}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{microtype}
+
+% Line spacing: 1.5 throughout body; single for abstract/bib/captions/lists
+\usepackage{setspace}
+\onehalfspacing
+
+% Page numbering: main-body non-chapter pages use top-right numbers; plain
+% pages, including chapter openings and front matter, use bottom-center numbers.
+\usepackage{fancyhdr}
+\setlength{\headheight}{14.5pt}
+\fancypagestyle{plain}{%
+  \fancyhf{}%
+  \fancyfoot[C]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+\fancypagestyle{mainmatter}{%
+  \fancyhf{}%
+  \fancyhead[R]{\thepage}%
+  \renewcommand{\headrulewidth}{0pt}%
+  \renewcommand{\footrulewidth}{0pt}%
+}
+
+% Numbering: chapters carry Roman numerals (CHAPTER I); sections, figures,
+% tables and equations use the Arabic chapter number (3.1, Table 5.2, (3.4)).
+\renewcommand{\thechapter}{\Roman{chapter}}
+\renewcommand{\thesection}{\arabic{chapter}.\arabic{section}}
+\renewcommand{\thefigure}{\arabic{chapter}.\arabic{figure}}
+\renewcommand{\thetable}{\arabic{chapter}.\arabic{table}}
+\renewcommand{\theequation}{\arabic{chapter}.\arabic{equation}}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{2}
+
+% Chapter titles: ALL CAPS, 14 pt, bold, centered, 4 cm from the top edge
+\usepackage{titlesec}
+\titleformat{\chapter}[block]
+  {\centering\bfseries\fontsize{14}{16}\selectfont}
+  {CHAPTER \thechapter}{1em}{\MakeUppercase}
+\titlespacing*{\chapter}{0pt}{0pt}{20pt}
+
+% Section: bold, title case, no period
+\titleformat{\section}{\bfseries\normalsize}{\thesection}{1em}{}
+% Subsection: bold, flush left, only first word capitalized
+\titleformat{\subsection}{\bfseries\normalsize}{\thesubsection}{1em}{}
+% Further subdivisions are unnumbered bold headings (DIKE 1.6.6 item 2d)
+\titleformat{\subsubsection}{\bfseries\normalsize}{}{0pt}{}
+\titlespacing*{\subsubsection}{0pt}{1.2ex plus .6ex minus .2ex}{0.6ex plus .2ex}
+
+% Appendices: lettered, with the same visual treatment as chapters
+\makeatletter
+\g@addto@macro\appendix{%
+  \renewcommand{\thesection}{\Alph{chapter}.\arabic{section}}%
+  \renewcommand{\thefigure}{\Alph{chapter}.\arabic{figure}}%
+  \renewcommand{\thetable}{\Alph{chapter}.\arabic{table}}%
+  \renewcommand{\theequation}{\Alph{chapter}.\arabic{equation}}%
+  \titleformat{\chapter}[block]
+    {\centering\bfseries\fontsize{14}{16}\selectfont}
+    {APPENDIX \thechapter}{1em}{\MakeUppercase}%
+  \titlecontents{chapter}[0pt]{\addvspace{6pt}\bfseries}
+    {APPENDIX~\thecontentslabel\quad}{}{\titlerule*[0.6pc]{.}\contentspage}%
+}
+\makeatother
+
+% Table of contents: chapter lines read "CHAPTER I  INTRODUCTION" as in the
+% DIKE template; the \Chapter wrapper supplies the uppercase TOC text.
+\usepackage{titletoc}
+\titlecontents{chapter}[0pt]{\addvspace{6pt}\bfseries}
+  {CHAPTER~\thecontentslabel\quad}{}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{section}[1.8em]{}{\contentslabel{2.4em}}{\hspace*{-2.4em}}{\titlerule*[0.6pc]{.}\contentspage}
+\titlecontents{subsection}[4.4em]{}{\contentslabel{3.0em}}{\hspace*{-3.0em}}{\titlerule*[0.6pc]{.}\contentspage}
+\newcommand{\Chapter}[1]{\chapter[\texorpdfstring{\MakeUppercase{#1}}{#1}]{#1}}
+
+% List names
+\usepackage[english]{babel}
+\addto\captionsenglish{%
+  \renewcommand{\contentsname}{Table of Contents}%
+  \renewcommand{\listtablename}{List of Tables}%
+  \renewcommand{\listfigurename}{List of Figures}%
+  \renewcommand{\bibname}{References}%
+}
+
+% Paragraph indent: 1,27 cm; the first paragraph after a heading is also
+% indented, as the DIKE guideline requires a new paragraph after each heading.
+\usepackage{indentfirst}
+\setlength{\parindent}{1.27cm}
+\setlength{\parskip}{0pt}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000
+\widowpenalty=10000
+\displaywidowpenalty=10000
+\brokenpenalty=4991
+\raggedbottom
+
+% Bibliography style: Harvard author-year. apalike lists every author with
+% surname first, places the year after the authors, and italicizes journal and
+% book titles, matching the DIKE reference-list order.
+\usepackage[authoryear,round]{natbib}
+\bibliographystyle{apalike}
+
+% Figures and tables
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{caption}
+\usepackage{adjustbox}
+% DIKE: caption in bold, single spaced, no colon after the number, no final period
+\captionsetup{font={bf,singlespacing}, labelsep=space, justification=centering}
+\captionsetup[figure]{position=below}
+\captionsetup[table]{position=above}
+
+% Flowcharts and causal diagram (Chapters 3 and 4)
+\usepackage{tikz}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, fit}
+
+% Hyperlinks
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Estimating the Effect of Risky Route Choice on Crash Risk in Urban Logistics Using Propensity Score Matching},
+  pdfauthor={Muhammad Razan Alamudi},
+  pdfsubject={Undergraduate thesis in computer science},
+  pdfkeywords={causal inference, propensity score matching, route choice, urban logistics, crash risk}
+}
+\usepackage{xurl}
+\usepackage{seqsplit}
+\usepackage{xcolor}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcommand{\var}[1]{\texttt{\seqsplit{#1}}}
+
+\usepackage{longtable}
+\usepackage{listings}
+\lstset{
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!55!black},
+  commentstyle=\normalfont\scriptsize\itshape\color{black!55},
+  stringstyle=\color{teal!60!black},
+  backgroundcolor=\color{black!2},
+  rulecolor=\color{black!25},
+  frame=single,
+  framerule=0.4pt,
+  framesep=4pt,
+  xleftmargin=1.6em,
+  xrightmargin=0.4em,
+  numbers=left,
+  numberstyle=\tiny\color{black!45},
+  numbersep=6pt,
+  aboveskip=6pt,
+  belowskip=6pt,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false
+}
+\renewcommand{\lstlistingname}{Listing}
+% Listings follow the figure/table convention: Arabic chapter number (Listing 4.1)
+\AtBeginDocument{\renewcommand{\thelstlisting}{\arabic{chapter}.\arabic{lstlisting}}}
+\makeatletter
+\g@addto@macro\appendix{\renewcommand{\thelstlisting}{\Alph{chapter}.\arabic{lstlisting}}}
+\makeatother

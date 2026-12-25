@@ -1,0 +1,240 @@
+\documentclass[12pt,a4paper]{report}
+\input{preamble}
+
+\input{tables/results_macros}
+
+% Titles are defined once so that cover, title, approval, and abstract pages stay in sync.
+\newcommand{\TitleID}{Estimasi Dampak Pilihan Rute Berisiko terhadap Risiko Kecelakaan dalam Logistik Perkotaan Menggunakan \textit{Propensity Score Matching}}
+\newcommand{\TitleEN}{Estimating the Effect of Risky Route Choice on Crash Risk in Urban Logistics Using Propensity Score Matching}
+\newcommand{\TitleIDLines}{Estimasi Dampak Pilihan Rute Berisiko\\
+terhadap Risiko Kecelakaan\\
+dalam Logistik Perkotaan\\
+Menggunakan \textit{Propensity Score Matching}}
+\newcommand{\TitleENLines}{Estimating the Effect of Risky Route Choice\\
+on Crash Risk in Urban Logistics\\
+Using Propensity Score Matching}
+\newcommand{\AuthorName}{Muhammad Razan Alamudi}
+\newcommand{\AuthorNIM}{23/511396/PA/21784}
+\newcommand{\ThesisYear}{2026}
+\newcommand{\InstitutionBlock}{%
+  PROGRAM STUDI S1 ILMU KOMPUTER\\
+  DEPARTEMEN ILMU KOMPUTER DAN ELEKTRONIKA\\
+  FAKULTAS MATEMATIKA DAN ILMU PENGETAHUAN ALAM\\
+  UNIVERSITAS GADJAH MADA\\
+  YOGYAKARTA\\
+  \ThesisYear}
+
+\begin{document}
+
+%% --- PRELIMINARY SECTIONS ---
+\pagenumbering{roman}
+\hypersetup{pageanchor=false}
+
+% Outer cover (Sampul Luar). Order follows Template TA 2025: title in both
+% languages, UGM logo (5,5 cm), name and student number, institution, year.
+\begin{titlepage}
+  \centering
+  \begin{singlespace}
+  {\large\bfseries SKRIPSI}\\[2.2em]
+  {\bfseries\fontsize{14}{18}\selectfont\MakeUppercase{\TitleIDLines}}\\[1.6em]
+  {\bfseries\fontsize{14}{18}\selectfont\MakeUppercase{\TitleENLines}}\\[2.4em]
+  \includegraphics[width=5.5cm]{figures/ugm_logo}\\[2.4em]
+  {\bfseries\AuthorName}\\
+  {\AuthorNIM}\\
+  \vfill
+  {\bfseries\InstitutionBlock}
+  \end{singlespace}
+\end{titlepage}
+
+% Inner title page (Halaman Judul): same as the cover plus the degree statement.
+\begin{titlepage}
+  \centering
+  \begin{singlespace}
+  {\large\bfseries SKRIPSI}\\[2.2em]
+  {\bfseries\fontsize{14}{18}\selectfont\MakeUppercase{\TitleIDLines}}\\[1.6em]
+  {\bfseries\fontsize{14}{18}\selectfont\MakeUppercase{\TitleENLines}}\\[2.0em]
+  Diajukan untuk memenuhi salah satu syarat memperoleh derajat\\
+  Sarjana Ilmu Komputer\\[2.0em]
+  \includegraphics[width=5.5cm]{figures/ugm_logo}\\[2.0em]
+  {\bfseries\AuthorName}\\
+  {\AuthorNIM}\\
+  \vfill
+  {\bfseries\InstitutionBlock}
+  \end{singlespace}
+\end{titlepage}
+\setcounter{page}{2}
+\hypersetup{pageanchor=true}
+
+% Approval page (Halaman Pengesahan), laid out as in Template TA 2025.
+\chapter*{Halaman Pengesahan}
+\addcontentsline{toc}{chapter}{HALAMAN PENGESAHAN}
+\begin{singlespace}
+\begin{center}
+{\bfseries SKRIPSI}\\[1.4em]
+{\bfseries\MakeUppercase{\TitleIDLines}}\\[0.8em]
+{\bfseries\MakeUppercase{\TitleENLines}}\\[1.8em]
+Telah dipersiapkan dan disusun oleh\\[0.6em]
+{\bfseries\MakeUppercase{\AuthorName}}\\
+\AuthorNIM\\[1.8em]
+Telah dipertahankan di depan Tim Penguji\\
+pada tanggal \makebox[4.5cm]{\dotfill}\\[1.8em]
+Susunan Tim Penguji
+\end{center}
+
+\vspace{2.6em}
+\noindent\begin{tabularx}{\textwidth}{@{}>{\centering\arraybackslash}X>{\centering\arraybackslash}X@{}}
+\rule{5.6cm}{0.4pt} & \rule{5.6cm}{0.4pt} \\
+Dr. Agus Sihabuddin, S.Si., M.Kom. & \makebox[5.6cm]{\dotfill} \\
+Pembimbing/Penguji & Penguji I \\[3.6em]
+ & \rule{5.6cm}{0.4pt} \\
+ & \makebox[5.6cm]{\dotfill} \\
+ & Penguji II \\
+\end{tabularx}
+\end{singlespace}
+\newpage
+
+% Declaration page (Halaman Pernyataan); wording from Template TA 2025.
+\chapter*{Pernyataan}
+\addcontentsline{toc}{chapter}{PERNYATAAN}
+\begin{singlespace}
+\vspace{1em}
+Dengan ini saya menyatakan bahwa dalam skripsi ini tidak terdapat karya yang pernah diajukan untuk memperoleh gelar kesarjanaan di suatu Perguruan Tinggi, dan sepanjang pengetahuan saya juga tidak terdapat karya atau pendapat yang pernah ditulis atau diterbitkan oleh orang lain, kecuali yang secara tertulis diacu dalam naskah ini dan disebutkan dalam daftar pustaka.
+
+\vspace{4em}
+\begin{flushright}
+Yogyakarta, \makebox[3.5cm]{\dotfill} \ThesisYear\\[5em]
+\AuthorName
+\end{flushright}
+\end{singlespace}
+\newpage
+
+% Preface (Prakata)
+\chapter*{Prakata}
+\addcontentsline{toc}{chapter}{PRAKATA}
+\begin{singlespace}
+Puji syukur penulis panjatkan kepada Allah SWT atas rahmat dan karunia-Nya sehingga skripsi yang berjudul ``\TitleID'' dapat diselesaikan. Skripsi ini disusun untuk memenuhi salah satu syarat memperoleh derajat Sarjana Ilmu Komputer pada Program Studi S1 Ilmu Komputer, Departemen Ilmu Komputer dan Elektronika, Fakultas Matematika dan Ilmu Pengetahuan Alam, Universitas Gadjah Mada.
+
+Penulis menyadari bahwa penyelesaian skripsi ini tidak terlepas dari bantuan, bimbingan, dan dukungan berbagai pihak. Oleh karena itu, penulis menyampaikan terima kasih kepada:
+\begin{enumerate}\setlength{\itemsep}{2pt}\setlength{\parskip}{0pt}
+  \item Prof. Dr.-Ing. Mhd. Reza M. I. Pulungan, S.Si., M.Sc., selaku Dekan Fakultas Matematika dan Ilmu Pengetahuan Alam Universitas Gadjah Mada.
+  \item Aina Musdholifah, S.Kom., M.Kom., Ph.D., selaku Ketua Departemen Ilmu Komputer dan Elektronika.
+  \item Arif Nurwidyantoro, S.Kom., M.Cs., Ph.D., selaku Ketua Program Studi S1 Ilmu Komputer.
+  \item Dr. Agus Sihabuddin, S.Si., M.Kom., selaku dosen pembimbing skripsi yang telah memberikan arahan, koreksi, dan saran selama penelitian dan penyusunan skripsi.
+  \item Tim dosen penguji skripsi yang telah memberikan masukan dan saran perbaikan.
+  \item Kedua orang tua dan keluarga yang telah memberikan dukungan dan doa selama masa studi.
+  \item Rekan-rekan mahasiswa Program Studi S1 Ilmu Komputer serta semua pihak yang telah membantu secara langsung maupun tidak langsung dalam penyelesaian skripsi ini.
+\end{enumerate}
+
+Skripsi ini tentu masih memerlukan penyempurnaan, sehingga kritik dan saran yang membangun sangat diharapkan. Semoga skripsi ini bermanfaat bagi pengembangan ilmu pengetahuan, khususnya penerapan inferensi kausal pada data logistik perkotaan.
+
+\vspace{1.2em}
+\begin{flushright}
+Yogyakarta, November \ThesisYear\\[2.4em]
+Penulis
+\end{flushright}
+\end{singlespace}
+\newpage
+
+% Table of contents
+\phantomsection
+\addcontentsline{toc}{chapter}{TABLE OF CONTENTS}
+\begin{singlespace}
+\tableofcontents
+\end{singlespace}
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF TABLES}
+\begin{singlespace}
+\listoftables
+\end{singlespace}
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{chapter}{LIST OF FIGURES}
+\begin{singlespace}
+\listoffigures
+\end{singlespace}
+\clearpage
+
+\chapter*{List of Appendices}
+\addcontentsline{toc}{chapter}{LIST OF APPENDICES}
+\begin{singlespace}
+\noindent Appendix A. Reproduction and Evidence Map \dotfill\ \pageref{app:reproduction}\\
+Appendix B. Supplementary Diagnostic Evidence \dotfill\ \pageref{app:diagnostics}\\
+Appendix C. Selected Implementation Excerpts \dotfill\ \pageref{app:code}
+\end{singlespace}
+\clearpage
+
+\chapter*{List of Abbreviations and Symbols}
+\addcontentsline{toc}{chapter}{LIST OF ABBREVIATIONS AND SYMBOLS}
+\begin{singlespace}\small
+\noindent\textbf{Abbreviations}\\[4pt]
+\noindent\begin{tabularx}{\textwidth}{L{2.2cm}Y}
+ATT & Average treatment effect on the treated (retained sample in this thesis) \\
+CDF & Cumulative distribution function \\
+CI & Confidence interval \\
+CO$_2$ & Carbon dioxide \\
+CSV & Comma-separated values (file format) \\
+GPS & Global Positioning System \\
+IPTW & Inverse probability of treatment weighting \\
+JSON & JavaScript Object Notation (file format) \\
+KS & Kolmogorov--Smirnov empirical distribution distance \\
+MNL & Multinomial logit \\
+pp & Percentage points \\
+PSL & Path-size logit \\
+PSM & Propensity score matching \\
+QR & Orthogonal--triangular matrix decomposition \\
+RMS & Root-mean-square \\
+SD & Standard deviation \\
+SE & Standard error \\
+SHA-256 & Secure Hash Algorithm with a 256-bit digest \\
+SMD & Standardized mean difference \\
+\end{tabularx}
+
+\vspace{0.8em}
+\noindent\textbf{Symbols}\\[4pt]
+\noindent\begin{tabularx}{\textwidth}{L{2.2cm}Y}
+$T_i$ & Binary risky-route designation for segment $i$ ($1$ = risky/shorter, $0$ = safe) \\
+$X_i$ & Vector of pre-treatment covariates observed for segment $i$ \\
+$V_i$ & Vehicle cluster identifier for segment $i$ \\
+$U$ & Unmeasured confounder \\
+$Y_i(1), Y_i(0)$ & Potential outcomes under risky-route and safe-route designation \\
+$e(X_i), \hat{e}_i$ & True and estimated propensity scores \\
+$\delta$ & Matching caliper in logit-propensity units (also interaction parameter in moderation) \\
+$D_{pv}$ & Treated-minus-control outcome difference $Y^T_{pv} - Y^C_{pv}$ for pair $p$ in vehicle $v$ \\
+$\widehat{\mathrm{ATT}}$ & Retained-sample average treatment effect on the treated \\
+$N_m$ & Number of matched pairs \\
+$G$ & Number of vehicle clusters \\
+$d_{gj}, n_g$ & Standardized mean difference of term $j$ and matched count in subgroup $g$ \\
+$R_j$ & Group-size-weighted root-mean-square SMD of term $j$ \\
+$\Gamma, \Gamma^*$ & Sensitivity bound on within-pair assignment-odds distortion and first grid crossing of $\alpha = 0{,}05$ \\
+\end{tabularx}
+\end{singlespace}
+\clearpage
+
+\input{chapters/abstracts}
+
+%% --- MAIN BODY ---
+\pagenumbering{arabic}
+\pagestyle{mainmatter}
+
+\input{chapters/ch1_introduction}
+\input{chapters/ch2_related_research}
+\input{chapters/ch3_methodology}
+\input{chapters/ch4_implementation}
+\input{chapters/ch5_results}
+\input{chapters/ch6_conclusions}
+
+%% --- REFERENCES ---
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{REFERENCES}
+\begin{singlespace}
+\sloppy
+\bibliography{bibliography}
+\end{singlespace}
+
+\appendix
+\input{chapters/appendices}
+\end{document}
